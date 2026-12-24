@@ -1,10 +1,10 @@
 import 'package:pigeon/pigeon.dart';
 
-// The contract between Dart and the native engine (BgEngine on Android).
+// The contract between Dart and the native engine (BgEngine on Android, BGLEngine on iOS).
 // After editing, regenerate with:
 //   dart run pigeon --input pigeon/messages.dart
 //
-// Rules this file follows (see modules/flutter/README.md):
+// Rules this file follows:
 //  * the plugin only forwards: all tracking logic lives in the Rust core,
 //  * config travels as a plain map and is validated by the Rust `TrackerConfig`,
 //  * events mirror BgEngine's callbacks one to one.
@@ -15,6 +15,8 @@ import 'package:pigeon/pigeon.dart';
     dartOut: 'lib/src/messages.g.dart',
     kotlinOut: 'android/src/main/kotlin/com/core/bg_location/Messages.g.kt',
     kotlinOptions: KotlinOptions(package: 'com.core.bg_location'),
+    swiftOut:
+        'ios/bg_location_core/Sources/bg_location_core/Messages.g.swift',
   ),
 )
 /// One stored or live location fix.

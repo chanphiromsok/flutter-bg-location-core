@@ -16,7 +16,9 @@ local.properties
 /pigeon/
 /android/src/test/
 /example/android/
+/example/ios/
 /example/integration_test/
+/example/test/
 /scripts/
 /.github/
 /.gitattributes

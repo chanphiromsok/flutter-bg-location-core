@@ -23,6 +23,7 @@ export 'src/messages.g.dart'
         StillFixEvent,
         SyncEvent;
 
+
 /// What the engine is doing.
 enum EngineState {
   /// Tracking is off.
@@ -111,12 +112,12 @@ class BgLocation {
       _api.setForeground(isForeground);
 
   /// Whether the app is exempt from battery optimisation (Android). When it is not, the system
-  /// may throttle tracking in the background.
+  /// may throttle tracking in the background. Always `true` on iOS, which has no such setting.
   Future<bool> isIgnoringBatteryOptimizations() =>
       _api.isIgnoringBatteryOptimizations();
 
   /// Opens the system battery-optimisation list (Android), where the user can set this app to
-  /// "Don't optimize".
+  /// "Don't optimize". Does nothing on iOS.
   Future<void> openBatteryOptimizationSettings() =>
       _api.openBatteryOptimizationSettings();
 
@@ -153,7 +154,8 @@ class BgLocation {
       .map((e) => (e as AuthorizationFailedEvent).status);
 
   /// The phone's Location switch was turned off (`false`) or on (`true`). While it is off no
-  /// fixes arrive, so show it in your UI. Also reported once when tracking starts.
+  /// fixes arrive, so show it in your UI. Also reported once when tracking starts. Android only:
+  /// iOS reports a missing permission through [onError] with the component `authorization`.
   Stream<bool> get onLocationServicesChanged => events
       .where((e) => e is LocationServicesEvent)
       .map((e) => (e as LocationServicesEvent).enabled);

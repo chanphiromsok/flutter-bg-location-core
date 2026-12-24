@@ -1,19 +1,17 @@
 # bg_location_core
 
-Headless background location tracking for Flutter (**Android**), powered by a shared Rust core.
+Headless background location tracking for Flutter on **Android and iOS**, powered by a shared Rust core.
 
 - **Battery-aware.** A state machine (`DISABLED`, `STATIONARY`, `MOVING`) sleeps GPS while the phone is parked and wakes it on movement.
 - **Offline-first.** Fixes go into a local SQLite outbox and upload in batches with retry; a batch that keeps failing is quarantined so newer data is not blocked.
-- **Survives the app.** The native engine starts with the process, so tracking resumes after a reboot or a system relaunch, with no Dart code running.
+- **Survives the app.** The native engine starts with the process, so tracking resumes after a reboot or a system relaunch, with no Dart code running. (iOS decides when to relaunch a closed app: see [iOS limits](#ios-limits).)
 - **Thin bridge.** There is no tracking logic in Dart. The engine decides everything, and this package forwards commands and events.
 
-> Android only for now (`minSdk 26`). There is no iOS implementation yet.
-
-> **What is open and what is not.** Everything in this repository is readable source, except the engine: a prebuilt, closed-source binary in `android/repo`. The package, the binary included, is under the MIT license. The open-source libraries compiled into the binary keep their own licenses, for example [UniFFI](https://github.com/mozilla/uniffi-rs) (MPL-2.0).
+> **What is open and what is not.** Everything in this repository is readable source, except the engine: a prebuilt, closed-source binary in `android/repo` and `ios/bg_location_core/Frameworks`. The package, the binary included, is under the MIT license. The open-source libraries compiled into the binary keep their own licenses, for example [UniFFI](https://github.com/mozilla/uniffi-rs) (MPL-2.0).
 
 ## Beta: testers wanted
 
-Phone makers limit background apps in different ways, so what this beta needs most is real trips on many different phones.
+Phone makers limit background apps in different ways, so what this beta needs most is real trips on many different phones. iOS support is new, so iPhone trips are just as welcome.
 
 1. Run the example app from this repository, or add the plugin to a test app.
    ```sh
@@ -21,27 +19,65 @@ Phone makers limit background apps in different ways, so what this beta needs mo
    cd flutter-bglc/example
    flutter run --release
    ```
-2. Tap **Request permissions**, allow location "all the time", then tap **Start**.
+   On an iPhone, first open `ios/Runner.xcworkspace` in Xcode and choose your own team under Signing.
+2. Tap **LET'S ROLL** and allow location "all the time" ("Always" on iOS).
 3. Turn the screen off and take a trip of 15 minutes or more. Then stay in one place for 10 minutes.
-4. Open the **Map** tab. Look for missing parts, wrong jumps, a late start, or a trip that never ends.
-5. [Send a beta report](https://github.com/chanphiromsok/flutter-bglc/issues/new?template=beta-report.yml). "It worked" is useful too.
+4. Open the app and look at the line on the map. Look for missing parts, wrong jumps, a late start, or a trip that never ends.
+5. [Send a beta report](https://github.com/chanphiromsok/flutter-bglc/issues/new?template=beta-report.yml). "It worked" is useful too. If something went wrong, attach the file from **Settings > Share report** in the app: it is the engine's log without any location, address or token.
 
-**Your location is private. Reports here are public.** Do not post screenshots of the Tracking tab (it shows coordinates) or the Map tab, and do not attach `audit.log`: with `debug: true` that file holds your raw positions. A phone model and a description are enough.
+**Your location is private. Reports here are public.** Do not post screenshots of the app, because the map shows where you were, and never attach the raw files: `audit.log` holds every position, and `outbox.db` holds positions and login tokens.
 
-The example app sends your points nowhere unless you type an upload URL. The Map tab downloads map tiles for the area you look at from openfreemap.org.
+The example app sends your points nowhere unless you enter an upload address in its settings. The map downloads tiles for the area you look at from openfreemap.org, and a font for Khmer names from cdn.jsdelivr.net.
 
-Not yet tested on a real phone: Android 8, `directGps` over long trips, and this version's change to the stop timer with the screen off. That last one decides when a trip ends, so step 3 matters most.
+Not yet tested on a real phone: this plugin on any iPhone (only the simulator; the engine itself runs on iPhones), Android 8, `directGps` over long trips, and this version's change to the Android stop timer with the screen off. That last one decides when a trip ends, so step 3 matters most.
 
 ## Install
 
 ```yaml
 dependencies:
-  bg_location_core: ^0.3.0-beta.1
+  bg_location_core: ^0.3.0-beta.2
 ```
 
-You need **Flutter 3.50 / Dart 3.14** or newer, and `minSdk` **26** (Android 8) or higher. The package bundles the prebuilt engine (a Maven repository inside the plugin), so you add no other dependency. Its manifest already declares the permissions, the tracking service and the receivers.
+You need **Flutter 3.50 / Dart 3.14** or newer. The package bundles the prebuilt engine, so you add no other dependency.
 
-## Foreground service, permissions and Google Play
+- **Android:** `minSdk` **26** (Android 8) or higher. The plugin's manifest already declares the permissions, the tracking service and the receivers.
+- **iOS:** a minimum of **iOS 16**, and the `Info.plist` keys below.
+
+## iOS setup
+
+1. Open `ios/Runner.xcworkspace` in Xcode and set **Minimum Deployments** to 16.0. With CocoaPods, also set `platform :ios, '16.0'` in `ios/Podfile`.
+2. Add these keys to `ios/Runner/Info.plist`, with your own texts:
+
+```xml
+<key>NSLocationWhenInUseUsageDescription</key>
+<string>Shows where you are while the app is open.</string>
+<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+<string>Keeps recording your trip while the app is in the background or closed.</string>
+<key>NSMotionUsageDescription</key>
+<string>Tells walking from driving, to notice when a trip starts and stops.</string>
+<key>UIBackgroundModes</key>
+<array>
+  <string>location</string>
+  <string>fetch</string>
+</array>
+<key>BGTaskSchedulerPermittedIdentifiers</key>
+<array>
+  <string>com.core.bglocation.watchdog</string>
+</array>
+```
+
+3. Ask for location while in use, then for "Always", before `start()`, for example with `permission_handler` (with CocoaPods it also needs its `PERMISSION_LOCATION` macro; see its README).
+
+No `AppDelegate` code is needed. The engine starts with the app, also when iOS relaunches it in the background without a window, where Flutter plugins may never be loaded.
+
+### iOS limits
+
+- **A closed app comes back late.** After the user swipes the app away, iOS relaunches it only when it notices a larger move, usually after some hundred metres and sometimes much later. The part in between is missing: the first point after it has `"gap":"estimated"`. No app can avoid this.
+- **"Always" and Background App Refresh matter.** With "While Using" only, tracking does not come back after the app is closed. The engine reports both through `onError`.
+- **No interval setting in iOS.** `locationUpdateIntervalMs` works by dropping points that arrive too soon.
+- **Nothing to show or press.** iOS shows its own location indicator, so the notification settings, `onNotificationAction`, `onLocationServicesChanged` and the battery-optimisation helpers are for Android only. `setForeground` does nothing: the engine follows the app by itself.
+
+## Android: foreground service, permissions and Google Play
 
 While it is actively tracking, the engine runs an Android **foreground service of type `location`** and shows a persistent notification. This is what keeps the process alive. Know what that means for your app:
 
@@ -63,7 +99,7 @@ await bg.configure({
   'distanceFilter': 10,
   'stationaryRadius': 30,
   'url': 'https://example.com/locations', // leave empty to record locally only
-  'notificationTitle': 'Trip in progress',
+  'notificationTitle': 'Trip in progress', // Android
 });
 
 bg.onLocation.listen((r) => print('${r.latitude}, ${r.longitude}'));
@@ -241,16 +277,16 @@ await bg.destroyLocations();    // delete everything stored
 
 Events reach Dart **only while a Flutter engine is attached**. When the app is closed, tracking carries on natively and the fixes are stored, so read them back with `getLocations` when the app opens.
 
-### Battery optimisation
+### Battery optimisation (Android)
 
 On many phones the system throttles background work. Check `isIgnoringBatteryOptimizations()` and, if it is `false`, explain why and call `openBatteryOptimizationSettings()`. It opens the system list, where the user sets the app to "Don't optimize".
 
-## Release builds
+## Android release builds
 
 Flutter release builds run R8. The engine's AAR ships the required consumer rules, so no extra ProGuard setup is needed.
 
 ## Limitations
 
-- Android only. iOS needs a compiled XCFramework of the engine, which this package does not ship yet.
-- Location needs a device with Google Play services; an emulator needs a mock route.
+- Android needs a device with Google Play services; an emulator or simulator needs a mock route.
+- iOS: see [iOS limits](#ios-limits).
 - Dart code does not run in the background. Do background work natively, or read the stored fixes when the app opens.
