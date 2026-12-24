@@ -1,3 +1,11 @@
+## 0.3.0-beta.3
+
+No code changes since 0.3.0-beta.2.
+
+* README: which problems the package solves, and the limit of each.
+* Docs: on Android, `permission_handler` needs `compileSdk` 37.
+* The repository moved to https://github.com/chanphiromsok/flutter-bg-location-core.
+
 ## 0.3.0-beta.2
 
 * **iOS support** (iOS 16 or newer), with the same Dart API and the same engine 1.5.4 as Android. See [iOS setup](doc/setup-ios.md).
