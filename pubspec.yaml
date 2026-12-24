@@ -1,6 +1,6 @@
 name: bg_location_core
-description: "Headless background location tracking for Android: battery-aware, offline-first, resumes after reboot. Prebuilt Rust core."
-version: 0.3.0-beta.1
+description: "Headless background location tracking for Android and iOS: battery-aware, offline-first, resumes after a relaunch. Prebuilt Rust core."
+version: 0.3.0-beta.2
 repository: https://github.com/chanphiromsok/flutter-bglc
 issue_tracker: https://github.com/chanphiromsok/flutter-bglc/issues
 topics:
@@ -31,4 +31,6 @@ flutter:
     platforms:
       android:
         package: com.core.bg_location
+        pluginClass: BgLocationPlugin
+      ios:
         pluginClass: BgLocationPlugin

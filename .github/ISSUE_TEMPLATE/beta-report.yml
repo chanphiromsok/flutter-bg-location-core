@@ -6,12 +6,12 @@ body:
   - type: markdown
     attributes:
       value: |
-        **This page is public.** Do not post coordinates, `audit.log`, or screenshots of the Tracking or Map tab. They show where you live and go.
+        **This page is public.** Do not post coordinates or screenshots of the app's map, and never attach `audit.log` or `outbox.db`. They show where you live and go, and `outbox.db` can hold login tokens.
   - type: input
     id: phone
     attributes:
-      label: Phone and Android version
-      placeholder: Samsung Galaxy A54, Android 15
+      label: Phone and system version
+      placeholder: Samsung Galaxy A54, Android 15 (or iPhone 15, iOS 27.1)
     validations:
       required: true
   - type: dropdown
@@ -40,14 +40,24 @@ body:
   - type: dropdown
     id: optimised
     attributes:
-      label: Battery setting for the app
+      label: Battery setting for the app (Android) or location permission (iPhone)
       options:
-        - The phone's default
-        - Unrestricted / not optimized
-        - Restricted
+        - "Android: the phone's default"
+        - "Android: unrestricted / not optimized"
+        - "Android: restricted"
+        - "iPhone: Always"
+        - "iPhone: While Using"
         - I don't know
     validations:
       required: true
+  - type: checkboxes
+    id: state
+    attributes:
+      label: During the trip (tick what is true)
+      options:
+        - label: I swiped the app away
+        - label: Battery Saver or Low Power Mode was on
+        - label: "iPhone: Background App Refresh was off"
   - type: input
     id: battery
     attributes:
@@ -57,9 +67,16 @@ body:
     id: version
     attributes:
       label: Plugin version
-      placeholder: 0.3.0-beta.1
+      placeholder: 0.3.0-beta.2
     validations:
       required: true
+  - type: textarea
+    id: report
+    attributes:
+      label: Report file (optional, helps a lot)
+      description: >-
+        In the example app: Settings, then "Share report". Save the file and drop `bg_location_report.txt` here. It has no locations,
+        addresses or tokens, and you can open it and read it first.
   - type: textarea
     id: config
     attributes:

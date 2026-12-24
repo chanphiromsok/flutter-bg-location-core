@@ -32,6 +32,9 @@ dependencies:
   cupertino_icons: ^1.0.8
   permission_handler: ^13.0.2
   maplibre_gl: ^0.28.1
+  share_plus: ^13.3.1
+  path_provider: ^2.1.7
+  google_fonts: ^9.0.0
 
 dev_dependencies:
   integration_test:
@@ -56,6 +59,9 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+
+  assets:
+    - assets/map/positron_khmer.json
 
   # To add assets to your application, add an assets section, like this:
   # assets:
