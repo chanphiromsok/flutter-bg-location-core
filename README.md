@@ -8,6 +8,27 @@ Background location for Flutter on **Android and iOS**. It keeps recording with 
 
 > **Public beta.** [How to test and report](doc/beta-testing.md).
 
+## Problems it solves, and where it stops
+
+| The problem | What happens here | The limit |
+| --- | --- | --- |
+| **Tracking stops when the user closes the app** | Android: it keeps recording. iPhone: it starts again when iOS relaunches the app. | On an iPhone the part in between is missing, often some hundred metres and sometimes more. No app can avoid that. |
+| **Tracking stops after a few minutes with the screen off** | Recording runs in native code, with a foreground service on Android and background location on iOS. It does not depend on a Dart timer. | Some phone makers still stop apps. The user may have to allow unrestricted battery use. |
+| **Nothing is recorded after a restart of the phone** | Android: it starts again by itself. iPhone: at the next larger move, after the first unlock. | |
+| **The battery drains while parked** | GPS sleeps when a trip ends and wakes when you leave. | During a trip GPS costs battery, as in every app. We have no measured numbers to show yet. |
+| **Points are lost without a network** | They wait in a database on the phone and upload later. | By default up to 10,000 points or 7 days. |
+| **Dart code in the background crashes or misses plugins** | None is needed: recording, storing and uploading are native. | Your own Dart code does not run in the background either. |
+| **Points jump across the city** | Impossible jumps and poor points are dropped. | Points are not moved onto roads: see [How close is the line to the road?](#how-close-is-the-line-to-the-road) |
+| **Tracking does not stop** | `BgEngine.stop()` ends it. With `stopOnTerminate: true` it also ends when the user closes the app. | |
+
+**Use something else if you need**
+
+- one position now and then, or location only while the app is open. This package asks for background location, which Google Play reviews.
+- your own geofences, with an alert when someone enters or leaves a place.
+- phones without Google Play services, the web, or desktop.
+
+**Tested so far:** the engine on real rides with one OnePlus (Android 14) and one iPhone 13 Pro. This Flutter package itself: automated tests and simulators, not a full ride yet. Reports from other phones are what the beta is for.
+
 ## Install
 
 ```yaml
@@ -63,12 +84,6 @@ Future<void> endTrip() => BgEngine.stop();
 | [Test the beta](doc/beta-testing.md) | Steps for a test ride, and how to report without sharing your location |
 | [Example app](example/README.md) | A live map with settings |
 | [Changelog](CHANGELOG.md) | What changed in each version |
-
-## How it works
-
-- **It sleeps when you park.** The engine switches between `MOVING` and `STATIONARY`, and wakes GPS when you leave.
-- **It works offline.** Points wait in a database on the phone (by default up to 10,000 points or 7 days) and upload when the network is back.
-- **It runs without Dart.** The engine starts with the app's process, so tracking resumes after a reboot or a relaunch by the system. After the user swipes the app away on an iPhone, iOS decides when that is: [iOS limits](doc/setup-ios.md#ios-limits).
 
 ## How close is the line to the road?
 

@@ -4,6 +4,18 @@
 
 Minimum: `minSdk` **26** (Android 8), on a device with Google Play services. The plugin's manifest already declares the permissions, the tracking service and the receivers.
 
+In `android/app/build.gradle.kts`:
+
+```kotlin
+android {
+    compileSdk = 37 // permission_handler needs it; this package alone does not
+
+    defaultConfig {
+        minSdk = 26
+    }
+}
+```
+
 ## Foreground service, permissions and Google Play
 
 While it is actively tracking, the engine runs an Android **foreground service of type `location`** and shows a persistent notification. This is what keeps the process alive. Know what that means for your app:
