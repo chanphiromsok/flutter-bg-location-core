@@ -15,28 +15,25 @@ void main() {
   testWidgets('the native engine answers and tracking is off by default', (
     tester,
   ) async {
-    final bg = BgLocation.instance;
-    await bg.configure();
-    expect(await bg.isEnabled(), isFalse);
-    expect(await bg.state(), EngineState.disabled);
-    expect((await bg.getConfig())['stationaryRadius'], isA<double>());
+    await BgEngine.configure();
+    expect(await BgEngine.isEnabled(), isFalse);
+    expect(await BgEngine.state(), EngineState.disabled);
+    expect((await BgEngine.getConfig())['stationaryRadius'], isA<double>());
   });
 
   testWidgets('a null resets a setting and a wrong key changes nothing', (
     tester,
   ) async {
-    final bg = BgLocation.instance;
-    await bg.configure();
-    final before = await bg.getConfig();
-    await bg.setConfig({
+    final before = await BgEngine.getConfig();
+    await BgEngine.setConfig({
       'stationaryRadius': 42,
       'headers': {'X-Test': '1'},
     });
-    final changed = await bg.getConfig();
+    final changed = await BgEngine.getConfig();
     expect(changed['stationaryRadius'], 42.0);
     expect(changed['headers'], {'X-Test': '1'});
     await expectLater(
-      bg.setConfig({'stationaryRadius': 50, 'noSuchKey': 1}),
+      BgEngine.setConfig({'stationaryRadius': 50, 'noSuchKey': 1}),
       throwsA(
         isA<PlatformException>().having(
           (e) => '${e.code} ${e.message}',
@@ -45,10 +42,10 @@ void main() {
         ),
       ),
     );
-    expect((await bg.getConfig())['stationaryRadius'], 42.0);
-    await bg.setConfig({'stationaryRadius': null, 'headers': null});
-    expect((await bg.getConfig()).keys.toSet(), before.keys.toSet());
-    expect((await bg.getConfig())['stationaryRadius'], isNot(42.0));
+    expect((await BgEngine.getConfig())['stationaryRadius'], 42.0);
+    await BgEngine.setConfig({'stationaryRadius': null, 'headers': null});
+    expect((await BgEngine.getConfig()).keys.toSet(), before.keys.toSet());
+    expect((await BgEngine.getConfig())['stationaryRadius'], isNot(42.0));
   });
 
   testWidgets('the screen opens and draws the map without errors', (

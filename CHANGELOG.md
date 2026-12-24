@@ -3,6 +3,7 @@
 * **iOS support** (iOS 16 or newer), with the same Dart API and the same engine 1.5.4 as Android. See [iOS setup](doc/setup-ios.md).
 * The iOS engine starts with the app by itself, also when iOS relaunches it in the background. No `AppDelegate` code is needed.
 * Works with Swift Package Manager and CocoaPods.
+* **Changed: `BgEngine` replaces `BgLocation.instance`.** Write `BgEngine.setConfig(...)` instead of `BgLocation.instance.setConfig(...)`; every method and stream kept its name. Calling `configure` first is no longer needed.
 * New example app: one live map with a direction arrow, speed, accuracy and trip distance, plus settings and a report file for beta testers that holds no location.
 
 ## 0.3.0-beta.1

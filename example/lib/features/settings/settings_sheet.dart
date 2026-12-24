@@ -34,7 +34,7 @@ class SettingsSheet extends StatefulWidget {
   final Future<List<PermissionState>> Function() permissions;
   final Future<void> Function() onOpenPhoneSettings;
 
-  /// The config in effect, from `BgLocation.getConfig()`.
+  /// The config in effect, from `BgEngine.getConfig()`.
   final Map<String, Object?> config;
 
   /// Applies the changed settings. A thrown error is shown and keeps the sheet open.

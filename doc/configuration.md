@@ -2,7 +2,7 @@
 
 [Back to the README](../README.md)
 
-`configure` and `setConfig` take a plain map. The Rust core validates it: **unknown keys or wrong types throw and change nothing**, and a `null` value resets that key to its default. `getConfig()` returns the full config in effect. Types are Dart types (`Float` is `double`, `Int` and `Int64` are `int`, `Bool` is `bool`). Four removed legacy keys (`backgroundDesiredAccuracy`, `batteryLowMultiplier`, `gzipRequests`, `thermalGovernorEnabled`) are accepted and ignored. Keys that only apply to iOS are marked *iOS only* and have no effect on Android.
+`BgEngine.setConfig` takes a plain map. The Rust core validates it: **unknown keys or wrong types throw and change nothing**, and a `null` value resets that key to its default. `BgEngine.getConfig()` returns the full config in effect. Types are Dart types (`Float` is `double`, `Int` and `Int64` are `int`, `Bool` is `bool`). Four removed legacy keys (`backgroundDesiredAccuracy`, `batteryLowMultiplier`, `gzipRequests`, `thermalGovernorEnabled`) are accepted and ignored. Keys that only apply to iOS are marked *iOS only* and have no effect on Android.
 
 | Section | For |
 | --- | --- |
@@ -18,7 +18,7 @@
 Driver, delivery or ride-hail app: instant check-in, cool cruising, precise when someone is watching.
 
 ```dart
-await bg.configure({
+await BgEngine.setConfig({
   'url': 'https://api.example.com/locations',
   'desiredAccuracy': 'medium',
   'locationUpdateIntervalMs': 5000,
@@ -34,7 +34,7 @@ await bg.configure({
 
 Continuous route recording (workout or survey): set `'desiredAccuracy': 'high'`, `'distanceFilter'` to `5` to `10`, and `'batchSync': true`.
 
-Authenticated uploads: call `setAuthTokens(accessToken: ..., refreshToken: ...)`. The engine sends `Authorization: Bearer <token>` and refreshes through `refreshUrl` when the server answers `refreshStatusCodes`.
+Authenticated uploads: call `BgEngine.setAuthTokens(accessToken: ..., refreshToken: ...)`. The engine sends `Authorization: Bearer <token>` and refreshes through `refreshUrl` when the server answers `refreshStatusCodes`.
 
 > The wake keys (`enableWake`, `wakeUrl`, ...) belong to the engine's FCM live-tracking feature, which this plugin does not wire up yet.
 

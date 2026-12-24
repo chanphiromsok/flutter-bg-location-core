@@ -45,7 +45,6 @@ class LiveTrackingScreen extends StatefulWidget {
 }
 
 class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
-  final _bg = BgLocation.instance;
   final _hud = TrackingHudController();
   final _map = LiveMapController();
   final _shockwave = EffectTrigger();
@@ -56,7 +55,10 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
   @override
   void initState() {
     super.initState();
-    _events = _bg.events.listen(_onEvent, onError: (Object e) => _say('$e'));
+    _events = BgEngine.events.listen(
+      _onEvent,
+      onError: (Object e) => _say('$e'),
+    );
     _lifecycle = AppLifecycleListener(
       onHide: () => _map.visible = false,
       onShow: () => _map.visible = true,
@@ -139,12 +141,11 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
 
   /// The engine may have been recording while this app was closed: show what it has.
   Future<void> _restore() async {
-    await _bg.configure();
-    if ((await _bg.getConfig())['notificationChannelId'] != _channel) {
-      await _bg.setConfig(_firstConfig);
+    if ((await BgEngine.getConfig())['notificationChannelId'] != _channel) {
+      await BgEngine.setConfig(_firstConfig);
     }
     await _showConfig();
-    final trip = currentTrip(await _bg.getLocations(limit: 20000));
+    final trip = currentTrip(await BgEngine.getLocations(limit: 20000));
     if (!mounted) return;
     if (trip.isNotEmpty) {
       _hud.accuracyM.value = trip.last.accuracy.round();
@@ -155,7 +156,7 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
   }
 
   Future<void> _showConfig() async {
-    final config = await _bg.getConfig();
+    final config = await BgEngine.getConfig();
     if (!mounted) return;
     _hud.power.value = (
       low: config['desiredAccuracy'] != 'high',
@@ -166,8 +167,8 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
   }
 
   Future<void> _refresh() async {
-    final state = await _bg.state();
-    final odometer = await _bg.getOdometer();
+    final state = await BgEngine.state();
+    final odometer = await BgEngine.getOdometer();
     if (!mounted) return;
     _hud.setTrip(odometer);
     _showPhase(state);
@@ -175,7 +176,7 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
   }
 
   Future<void> _refreshCount() async {
-    final count = await _bg.getCount();
+    final count = await BgEngine.getCount();
     if (mounted) _hud.storedPoints.value = count;
   }
 
@@ -185,7 +186,9 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
     if (_busy) return; // a second tap while the permission dialogs are open
     _busy = true;
     await _try(
-      () => _hud.phase.value == TrackingPhase.disabled ? _start() : _bg.stop(),
+      () => _hud.phase.value == TrackingPhase.disabled
+          ? _start()
+          : BgEngine.stop(),
     );
     await _try(_refresh);
     _busy = false;
@@ -199,10 +202,10 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
       return;
     }
     // A new trip: the distance and the line start again. Stored points are kept.
-    await _bg.resetOdometer();
+    await BgEngine.resetOdometer();
     await _map.setRoute(const []);
     await _map.recenter();
-    await _bg.start();
+    await BgEngine.start();
     _shockwave.fire();
     unawaited(HapticFeedback.heavyImpact());
   }
@@ -212,7 +215,7 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
   /// Only the first is needed to start. Without "Always" a closed app stops recording; without motion the engine goes by GPS speed.
   Future<bool> _askPermissions() async {
     final wantsMotion =
-        (await _bg.getConfig())['enableActivityRecognition'] == true;
+        (await BgEngine.getConfig())['enableActivityRecognition'] == true;
     final missing =
         !await Permission.locationAlways.isGranted ||
         (wantsMotion && !await _motion.isGranted);
@@ -226,7 +229,7 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
     final always = await _requestAlways();
     if (wantsMotion && !await _motion.request().isGranted) {
       // Show in the settings what is really in use.
-      await _bg.setConfig({'enableActivityRecognition': false});
+      await BgEngine.setConfig({'enableActivityRecognition': false});
     }
     if (always || !mounted) return true;
     // The system does not ask a second time, so only its settings help now.
@@ -276,7 +279,7 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
   /// The engine applies this at once, also in the middle of a trip.
   Future<void> _toggleLowPower() => _try(() async {
     final low = !_hud.power.value.low;
-    await _bg.setConfig({'desiredAccuracy': low ? 'medium' : 'high'});
+    await BgEngine.setConfig({'desiredAccuracy': low ? 'medium' : 'high'});
     await _showConfig();
   });
 
@@ -288,7 +291,7 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
       return;
     }
     // Nothing drawn yet: the last stored point is the best the engine has.
-    final last = await _bg.getLocations(limit: 1);
+    final last = await BgEngine.getLocations(limit: 1);
     if (last.isEmpty) return _say('No position yet. Start tracking first.');
     await _map.showPosition(
       lat: last.first.latitude,
@@ -297,7 +300,7 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
   });
 
   Future<void> _openSettings() => _try(() async {
-    final config = await _bg.getConfig();
+    final config = await BgEngine.getConfig();
     if (!mounted) return;
     await showSettingsSheet(
       context,
@@ -311,7 +314,7 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
                   : 'Allow "Motion & Fitness" for this app in the phone settings first.';
             }
           }
-          await _bg.setConfig(changes);
+          await BgEngine.setConfig(changes);
           await _showConfig();
         },
         onShareReport: _shareReport,
@@ -322,7 +325,7 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
   });
 
   Future<void> _shareReport() async {
-    final report = await writeBetaReport(await _bg.getConfig());
+    final report = await writeBetaReport(await BgEngine.getConfig());
     if (report == null) {
       throw 'No log yet. Switch it on above, save, and take a trip first.';
     }

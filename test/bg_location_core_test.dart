@@ -83,24 +83,23 @@ class _FakeApi implements BgLocationHostApi {
 void main() {
   late _FakeApi api;
   late StreamController<BgEvent> events;
-  late BgLocation bg;
 
   setUp(() {
     api = _FakeApi();
     events = StreamController<BgEvent>();
-    bg = BgLocation(api: api, events: () => events.stream);
+    BgEngine.mock(api: api, events: () => events.stream);
   });
 
   // close() only completes once someone has listened, so don't wait on it.
   tearDown(() => unawaited(events.close()));
 
   test('commands are forwarded unchanged', () async {
-    await bg.configure({'stationaryRadius': 30});
-    await bg.start();
-    await bg.setAuthTokens(accessToken: 'a', refreshToken: 'r');
-    await bg.sync();
-    await bg.setForeground(true);
-    await bg.stop();
+    await BgEngine.configure({'stationaryRadius': 30});
+    await BgEngine.start();
+    await BgEngine.setAuthTokens(accessToken: 'a', refreshToken: 'r');
+    await BgEngine.sync();
+    await BgEngine.setForeground(true);
+    await BgEngine.stop();
 
     expect(api.lastConfig, {'stationaryRadius': 30});
     expect(api.calls, [
@@ -114,19 +113,19 @@ void main() {
   });
 
   test('location services and battery helpers', () async {
-    final seen = bg.onLocationServicesChanged.toList();
+    final seen = BgEngine.onLocationServicesChanged.toList();
     events
       ..add(LocationServicesEvent(enabled: false))
       ..add(LocationServicesEvent(enabled: true));
     await events.close();
     expect(await seen, [false, true]);
-    expect(await bg.isIgnoringBatteryOptimizations(), isFalse);
-    await bg.openBatteryOptimizationSettings();
+    expect(await BgEngine.isIgnoringBatteryOptimizations(), isFalse);
+    await BgEngine.openBatteryOptimizationSettings();
     expect(api.calls, contains('batterySettings'));
   });
 
   test('notification button presses arrive as their view id', () async {
-    final pressed = bg.onNotificationAction.toList();
+    final pressed = BgEngine.onNotificationAction.toList();
     events
       ..add(StateChangeEvent(state: 'MOVING'))
       ..add(NotificationActionEvent(action: 'button_end_shift'));
@@ -135,13 +134,16 @@ void main() {
   });
 
   test('queries map to Dart types', () async {
-    expect(await bg.state(), EngineState.stationary);
-    expect(await bg.isEnabled(), isTrue);
-    expect(await bg.getCount(), 3);
-    expect(await bg.getOdometer(), 12.5);
-    expect((await bg.getLocations(limit: 10, offset: 5)).single.latitude, 1);
+    expect(await BgEngine.state(), EngineState.stationary);
+    expect(await BgEngine.isEnabled(), isTrue);
+    expect(await BgEngine.getCount(), 3);
+    expect(await BgEngine.getOdometer(), 12.5);
+    expect(
+      (await BgEngine.getLocations(limit: 10, offset: 5)).single.latitude,
+      1,
+    );
     expect(api.calls, contains('getLocations:10:5'));
-    expect(await bg.getConfig(), {'stationaryRadius': 30.0});
+    expect(await BgEngine.getConfig(), {'stationaryRadius': 30.0});
   });
 
   test('unknown or empty state names mean disabled', () {
@@ -156,9 +158,9 @@ void main() {
     final states = <EngineState>[];
     final errors = <String>[];
     final subs = [
-      bg.onLocation.listen((r) => locations.add(r.latitude)),
-      bg.onStateChange.listen(states.add),
-      bg.onError.listen((e) => errors.add('${e.component}:${e.message}')),
+      BgEngine.onLocation.listen((r) => locations.add(r.latitude)),
+      BgEngine.onStateChange.listen(states.add),
+      BgEngine.onError.listen((e) => errors.add('${e.component}:${e.message}')),
     ];
 
     events

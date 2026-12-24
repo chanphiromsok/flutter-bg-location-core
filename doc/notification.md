@@ -5,7 +5,7 @@
 All notification settings can also be sent as one map with TransistorSoft's names: `title`, `text`, `color`, `channelId`, `channelName`, `smallIcon`, `largeIcon`, `priority`, `sticky`, `layout`, `strings`, `actions`. Only the fields you send change, and `null` resets a field (or all of them, for `notification: null`). `getConfig()` returns the flat `notification...` keys listed in [Configuration](configuration.md#wake-and-android-notification). If one update has both forms of a setting, the flat key wins. A change shows at once while tracking runs.
 
 ```dart
-await bg.setConfig({
+await BgEngine.setConfig({
   'notification': {
     'title': 'On shift',
     'text': 'Recording your trips',
@@ -16,7 +16,7 @@ await bg.setConfig({
     'actions': ['button_end_shift'],
   },
 });
-bg.onNotificationAction.listen((id) => print('pressed: $id'));
+BgEngine.onNotificationAction.listen((id) => print('pressed: $id'));
 ```
 
 - **`sticky` differs from TransistorSoft's.** Theirs (default `false`) chooses between showing the notification always or only while moving. Here it is always shown while tracking runs, because hiding it means giving up the foreground service that keeps tracking alive. `sticky` (default `true`) says whether the user is kept from dismissing it.
