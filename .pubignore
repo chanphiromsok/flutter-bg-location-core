@@ -1,0 +1,22 @@
+# pub uses this instead of .gitignore.
+.dart_tool/
+.idea/
+*.iml
+.packages
+pubspec.lock
+build/
+/example/build/
+/example/.dart_tool/
+**/.gradle/
+local.properties
+.flutter-plugins*
+
+# Only for working on the plugin itself. example/lib stays: pub.dev shows it on the Example tab.
+/test/
+/pigeon/
+/android/src/test/
+/example/android/
+/example/integration_test/
+/scripts/
+/.github/
+/.gitattributes

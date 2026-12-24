@@ -1,0 +1,117 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "com.core",
+    "module": "bg-location-core",
+    "version": "1.5.4",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.4.1"
+    }
+  },
+  "variants": [
+    {
+      "name": "releaseVariantReleaseApiPublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-api"
+      },
+      "dependencies": [
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.2.10"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "bg-location-core-1.5.4.aar",
+          "url": "bg-location-core-1.5.4.aar",
+          "size": 6654008,
+          "sha512": "3ee31eefd66db6c77ca138a95b3d407efe00e47a423ab293811321c5e6bcaf06bb6c5c6b48b9346d6b28d09f23e88b1b725ae753c43b9979fa70fb6d75d6020d",
+          "sha256": "7f252a84235a4912b49753c418c78770ec4db7a516ec11c0ba2626fd05e6f887",
+          "sha1": "f860fd480dc6bf15c0588d6e08496dc8100e5b27",
+          "md5": "dbdae76773a1e3294ad85bd2ece307ca"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseRuntimePublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-runtime"
+      },
+      "dependencies": [
+        {
+          "group": "com.google.android.gms",
+          "module": "play-services-location",
+          "version": {
+            "requires": "21.3.0"
+          }
+        },
+        {
+          "group": "androidx.work",
+          "module": "work-runtime",
+          "version": {
+            "requires": "2.9.1"
+          }
+        },
+        {
+          "group": "com.google.code.gson",
+          "module": "gson",
+          "version": {
+            "requires": "2.11.0"
+          }
+        },
+        {
+          "group": "net.java.dev.jna",
+          "module": "jna",
+          "version": {
+            "requires": "5.19.1"
+          },
+          "excludes": [
+            {
+              "group": "*",
+              "module": "*"
+            }
+          ],
+          "thirdPartyCompatibility": {
+            "artifactSelector": {
+              "name": "jna",
+              "type": "aar",
+              "extension": "aar"
+            }
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.2.10"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "bg-location-core-1.5.4.aar",
+          "url": "bg-location-core-1.5.4.aar",
+          "size": 6654008,
+          "sha512": "3ee31eefd66db6c77ca138a95b3d407efe00e47a423ab293811321c5e6bcaf06bb6c5c6b48b9346d6b28d09f23e88b1b725ae753c43b9979fa70fb6d75d6020d",
+          "sha256": "7f252a84235a4912b49753c418c78770ec4db7a516ec11c0ba2626fd05e6f887",
+          "sha1": "f860fd480dc6bf15c0588d6e08496dc8100e5b27",
+          "md5": "dbdae76773a1e3294ad85bd2ece307ca"
+        }
+      ]
+    }
+  ]
+}

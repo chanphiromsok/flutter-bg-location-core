@@ -1,0 +1,2 @@
+# The engine files are checked by hash: never change their line endings.
+android/repo/** -text

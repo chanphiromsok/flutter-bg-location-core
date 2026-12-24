@@ -1,0 +1,44 @@
+## 0.3.0-beta.1
+
+Public beta. See "Beta: testers wanted" in the README.
+
+* The plugin has its own public repository: https://github.com/chanphiromsok/flutter-bglc.
+* Engine 1.5.4 (was 1.5.3 in 0.2.2).
+* Fix: the generated bindings no longer call Android APIs newer than Android 8.
+* Fix: Battery Saver never makes the engine take points more often than you configured.
+* Fewer alarm changes while moving: the stop timer is no longer set again on every point.
+* Smaller native library.
+* Docs: corrected how often points are taken offline with `desiredAccuracy: "medium"`.
+
+## 0.2.2
+
+* Engine 1.5.3 (was 1.5.1).
+* TransistorSoft-style notification options, sticky and buttons.
+* Fix: keep 10,000 unsent points offline and upload a big backlog without long waits.
+* Fix: send the first point of a trip at once when uploads are grouped.
+* Fix: notice departures sooner, never park while riding, one stop point per park; feat(android): optional direct GPS.
+* fewer system calls per fix, and stop saving settings on every point.
+
+## 0.2.1
+
+* Engine 1.5.1 (was 1.5.0).
+* Fix: a silent ride gets GPS before it parks, and a lost fence is confirmed again.
+
+## 0.2.0
+
+* Engine 1.5.0 (was 1.3.0).
+* Fix: use GPS when the network is lost in deep sleep, and confirm the parked fence.
+
+## 0.1.1
+
+* Fix: the plugin no longer pins its own Android Gradle Plugin and Kotlin versions in `android/build.gradle.kts`. A second AGP on the classpath broke apps built with a different AGP (`DefaultAndroidSourceSet cannot be cast to AndroidLibrarySourceSet`).
+
+## 0.1.0
+
+First public release (Android only).
+
+* Thin Pigeon bridge over the `bg-location-core` engine 1.3.0 (prebuilt Maven package bundled in the plugin; no engine source).
+* The engine starts with the process, so tracking resumes after a reboot, geofence or push relaunch before Flutter loads.
+* `configure`, `start`/`stop`, `getState`, `setConfig`/`getConfig`, `setAuthTokens`, `sync`, stored-location queries, odometer.
+* Typed event streams: `onLocation`, `onStillFix`, `onStateChange`, `onActivityChange`, `onSync`, `onAuthorizationFailed`, `onLocationServicesChanged`, `onError`.
+* `isIgnoringBatteryOptimizations()` and `openBatteryOptimizationSettings()` helpers.
