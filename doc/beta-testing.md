@@ -6,15 +6,15 @@ Phone makers limit background apps in different ways, so what this beta needs mo
 
 1. Run the example app from this repository, or add the plugin to a test app.
    ```sh
-   git clone https://github.com/chanphiromsok/flutter-bglc.git
-   cd flutter-bglc/example
+   git clone https://github.com/chanphiromsok/flutter-bg-location-core.git
+   cd flutter-bg-location-core/example
    flutter run --release
    ```
    On an iPhone, first open `ios/Runner.xcworkspace` in Xcode and choose your own team under Signing.
 2. Tap **LET'S ROLL** and allow location "all the time" ("Always" on iOS).
 3. Turn the screen off and take a trip of 15 minutes or more. Then stay in one place for 10 minutes.
 4. Open the app and look at the line on the map. Look for missing parts, wrong jumps, a late start, or a trip that never ends.
-5. [Send a beta report](https://github.com/chanphiromsok/flutter-bglc/issues/new?template=beta-report.yml). "It worked" is useful too. If something went wrong, attach the file from **Settings > Share report** in the app: it is the engine's log without any location, address or token.
+5. [Send a beta report](https://github.com/chanphiromsok/flutter-bg-location-core/issues/new?template=beta-report.yml). "It worked" is useful too. If something went wrong, attach the file from **Settings > Share report** in the app: it is the engine's log without any location, address or token.
 
 ## Before you post
 

@@ -4,7 +4,7 @@ Pod::Spec.new do |s|
   s.name             = 'bg_location_core'
   s.version          = version
   s.summary          = 'Headless background location tracking: battery-aware, offline-first.'
-  s.homepage         = 'https://github.com/chanphiromsok/flutter-bglc'
+  s.homepage         = 'https://github.com/chanphiromsok/flutter-bg-location-core'
   s.license          = { :type => 'MIT', :file => '../LICENSE' }
   s.author           = 'bg_location_core'
   s.source           = { :path => '.' }

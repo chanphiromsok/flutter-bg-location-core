@@ -10,7 +10,7 @@
 
 Public beta. See [Test the beta](doc/beta-testing.md).
 
-* The plugin has its own public repository: https://github.com/chanphiromsok/flutter-bglc.
+* The plugin has its own public repository: https://github.com/chanphiromsok/flutter-bg-location-core.
 * Engine 1.5.4 (was 1.5.3 in 0.2.2).
 * Fix: the generated bindings no longer call Android APIs newer than Android 8.
 * Fix: Battery Saver never makes the engine take points more often than you configured.
