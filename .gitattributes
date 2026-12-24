@@ -1,0 +1,3 @@
+# The engine files are prebuilt: never change their line endings.
+android/repo/** -text
+ios/bg_location_core/Frameworks/** -text

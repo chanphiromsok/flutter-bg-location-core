@@ -1,0 +1,85 @@
+name: Beta report
+description: How a trip went on your phone, good or bad
+title: "[beta] "
+labels: [beta]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This page is public.** Do not post coordinates or screenshots of the app's map, and never attach `audit.log` or `outbox.db`. They show where you live and go, and `outbox.db` can hold login tokens.
+  - type: input
+    id: phone
+    attributes:
+      label: Phone and system version
+      placeholder: Samsung Galaxy A54, Android 15 (or iPhone 15, iOS 27.1)
+    validations:
+      required: true
+  - type: dropdown
+    id: result
+    attributes:
+      label: How did it go?
+      options:
+        - It worked
+        - Part of the trip is missing
+        - It started late
+        - Points in the wrong place
+        - It never noticed that I stopped
+        - Tracking stopped by itself
+        - It used too much battery
+        - It crashed or did not build
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: story
+    attributes:
+      label: What happened?
+      description: How you moved (walk, bike, car), how long, and about how many minutes in the problem came. No place names.
+    validations:
+      required: true
+  - type: dropdown
+    id: optimised
+    attributes:
+      label: Battery setting for the app (Android) or location permission (iPhone)
+      options:
+        - "Android: the phone's default"
+        - "Android: unrestricted / not optimized"
+        - "Android: restricted"
+        - "iPhone: Always"
+        - "iPhone: While Using"
+        - I don't know
+    validations:
+      required: true
+  - type: checkboxes
+    id: state
+    attributes:
+      label: During the trip (tick what is true)
+      options:
+        - label: I swiped the app away
+        - label: Battery Saver or Low Power Mode was on
+        - label: "iPhone: Background App Refresh was off"
+  - type: input
+    id: battery
+    attributes:
+      label: Battery before and after (optional)
+      placeholder: 82% to 79% in 50 minutes, screen off
+  - type: input
+    id: version
+    attributes:
+      label: Plugin version
+      placeholder: 0.3.0-beta.2
+    validations:
+      required: true
+  - type: textarea
+    id: report
+    attributes:
+      label: Report file (optional, helps a lot)
+      description: >-
+        In the example app: Settings, then "Share report". Save the file and drop `bg_location_report.txt` here. It has no locations,
+        addresses or tokens, and you can open it and read it first.
+  - type: textarea
+    id: config
+    attributes:
+      label: Your config, if you changed it (optional)
+      description: Remove your server address, headers and tokens first.
+      render: dart
