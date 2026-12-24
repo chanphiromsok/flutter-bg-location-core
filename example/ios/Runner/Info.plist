@@ -26,7 +26,7 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
-	<!-- The engine's refresh task; see "iOS setup" in the plugin's README. -->
+	<!-- The engine's refresh task; see doc/setup-ios.md in the plugin. -->
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
 	<array>
 		<string>com.core.bglocation.watchdog</string>
