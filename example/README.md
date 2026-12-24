@@ -6,6 +6,8 @@ Records your trail in the background and draws it on a map, on Android and iOS.
 flutter run --release
 ```
 
+Android builds need Java 21 or newer, for the map. The one inside Android Studio is fine.
+
 On an iPhone, first open `ios/Runner.xcworkspace` in Xcode and choose your own team under Signing.
 
 1. Tap **LET'S ROLL**. Allow location "all the time" ("Always" on iOS), and motion ("Physical activity" on Android).

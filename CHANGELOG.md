@@ -1,13 +1,13 @@
 ## 0.3.0-beta.2
 
-* **iOS support** (iOS 16 or newer), with the same Dart API and the same engine 1.5.4 as Android. See "iOS setup" in the README.
+* **iOS support** (iOS 16 or newer), with the same Dart API and the same engine 1.5.4 as Android. See [iOS setup](doc/setup-ios.md).
 * The iOS engine starts with the app by itself, also when iOS relaunches it in the background. No `AppDelegate` code is needed.
 * Works with Swift Package Manager and CocoaPods.
 * New example app: one live map with a direction arrow, speed, accuracy and trip distance, plus settings and a report file for beta testers that holds no location.
 
 ## 0.3.0-beta.1
 
-Public beta. See "Beta: testers wanted" in the README.
+Public beta. See [Test the beta](doc/beta-testing.md).
 
 * The plugin has its own public repository: https://github.com/chanphiromsok/flutter-bglc.
 * Engine 1.5.4 (was 1.5.3 in 0.2.2).
