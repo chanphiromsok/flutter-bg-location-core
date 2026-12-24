@@ -21,11 +21,11 @@ void main() {
   test('it moves at a steady pace for as long as the phone took', () {
     expect(north(), 0); // not a jump
     for (var ms = 6000; ms <= 9000; ms += 1000) {
-      expect(glide.step(after(ms)), isFalse);
+      glide.step(after(ms));
       expect(north(), closeTo((ms - 5000) / 100, 0.01));
       expect(glide.reached, 1); // the line ends at the marker, not ahead of it
     }
-    expect(glide.step(after(10000)), isTrue);
+    glide.step(after(10000));
     expect(north(), closeTo(50, 0.01));
     expect(glide.isMoving, isFalse);
   });
@@ -48,7 +48,7 @@ void main() {
   test('it turns over the shorter side', () {
     glide.bearing = 350;
     glide.step(after(5100)); // the way is north, 0 degrees
-    expect(glide.bearing, closeTo(352.5, 0.01));
+    expect(glide.bearing, closeTo(353.33, 0.01));
   });
 
   test('a gap in the trip and a hidden app jump at once', () {

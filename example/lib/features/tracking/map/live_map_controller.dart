@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:maplibre_gl/maplibre_gl.dart';
 
@@ -21,6 +22,10 @@ enum _Shot { position, wholeRoute }
 /// Points are kept in [MarkerGlide] first and drawn when the style is ready and the app is on screen, so a fix that arrives while
 /// the map loads or in the background is never lost, and costs no drawing.
 final class LiveMapController {
+  LiveMapController({@visibleForTesting this._now = DateTime.now});
+
+  final DateTime Function() _now;
+
   static const _followZoom = 16.5;
   static const _shotDuration = Duration(milliseconds: 700);
 
@@ -29,7 +34,17 @@ final class LiveMapController {
 
   /// Kept free for the HUD when the whole route is shown.
   static const _hudSpace = EdgeInsets.fromLTRB(48, 150, 48, 360);
-  static const _frame = Duration(milliseconds: 40);
+
+  /// Every frame draws the whole map again, which is most of what this app costs. At city speed this moves it by about one
+  /// pixel at a time.
+  static const _frame = Duration(milliseconds: 66);
+
+  /// Smaller moves cannot be seen: on foot most frames are left out.
+  static const _smallestMoveMetres = 0.3;
+  static const _smallestTurnDegrees = 1.0;
+
+  /// The newest points travel with the marker, so that a long route is only sent again after this many.
+  static const _tailPoints = 50;
 
   /// The smallest exit fence the systems accept, which is what the engine places around a parked phone.
   static const _parkedZoneMetres = 100.0;
@@ -37,13 +52,27 @@ final class LiveMapController {
   /// Whether the camera stays on the position. Ends when the user moves the map, until [recenter].
   final following = ValueNotifier(true);
 
+  /// Whether the map exists at all. Android frees its memory while the app stays in the background.
+  ///
+  /// iOS cannot: Flutter lets go of a native view with the next frame, and iOS allows no drawing in the background.
+  final loaded = ValueNotifier(_startsOnScreen);
+
+  /// Where the next map opens: where the user left the last one.
+  CameraPosition startCamera = const CameraPosition(target: LatLng(0, 0));
+
   final _glide = MarkerGlide();
   MapLibreMapController? _map;
   bool _styleReady = false;
   bool _zoomedIn = false;
-  bool _visible = true;
+
+  bool _visible = _startsOnScreen;
   bool _drawing = false;
   Timer? _timer;
+
+  /// What the map shows now: the points in the route's source, and the marker.
+  int _sentPoints = 0;
+  GeoPoint? _drawnAt;
+  double? _drawnBearing;
 
   /// The size of the map, from its widget.
   Size viewport = Size.zero;
@@ -73,7 +102,17 @@ final class LiveMapController {
     _map = null;
     _styleReady = false;
     following.dispose();
+    loaded.dispose();
   }
+
+  /// The system can also start the app in the background.
+  static bool get _startsOnScreen =>
+      switch (WidgetsBinding.instance.lifecycleState) {
+        AppLifecycleState.hidden || AppLifecycleState.paused => false,
+        _ => true,
+      };
+
+  bool get visible => _visible;
 
   /// Off screen nothing is animated or drawn: the engine keeps recording for hours there.
   set visible(bool visible) {
@@ -82,7 +121,24 @@ final class LiveMapController {
     _timer?.cancel();
     _timer = null; // or the next fix would not start it again
     _glide.finish();
-    if (visible) unawaited(_drawAll());
+    if (visible) {
+      loaded.value = true;
+      unawaited(_drawAll());
+    } else if (defaultTargetPlatform == TargetPlatform.android) {
+      unawaited(_unload());
+    }
+  }
+
+  Future<void> _unload() async {
+    final camera = await _map?.queryCameraPosition();
+    if (_visible || !loaded.value) return;
+    if (_zoomedIn && camera != null) startCamera = camera;
+    _map = null;
+    _styleReady = false;
+    _drawing = false;
+    loaded.value = false;
+    // Flutter draws no frames in the background, and without this one the map would stay.
+    WidgetsBinding.instance.scheduleWarmUpFrame();
   }
 
   void onUserMove() {
@@ -166,7 +222,7 @@ final class LiveMapController {
     );
 
     // The route and the marker are two sources, so that a frame of the marker never sends the whole route again. The marker's
-    // source also has the piece of line it is drawing right now.
+    // source also has the newest piece of the line.
     const line = LineLayerProperties(
       lineColor: '#2D6BFF',
       lineWidth: 6.0,
@@ -217,6 +273,7 @@ final class LiveMapController {
       ),
       filter: _kindIs('arrow'),
     );
+    if (map != _map) return; // unloaded meanwhile
     _styleReady = true;
     await _drawAll(); // whatever arrived meanwhile
   }
@@ -224,7 +281,7 @@ final class LiveMapController {
   /// Adds a fix of a trip. The marker glides to it.
   void pushFix({required double lat, required double lng}) {
     final animate = _visible && _styleReady;
-    _glide.add((lat: lat, lng: lng), DateTime.now(), animate: animate);
+    _glide.add((lat: lat, lng: lng), _now(), animate: animate);
     if (!animate) return;
     if (_glide.isMoving) {
       _timer ??= Timer.periodic(_frame, (_) => _onFrame());
@@ -244,6 +301,7 @@ final class LiveMapController {
 
   /// Replaces the route, oldest point first.
   Future<void> setRoute(Iterable<GeoPoint> points) {
+    _sentPoints = 0;
     _glide
       ..clear()
       ..route.addAll(points)
@@ -257,13 +315,15 @@ final class LiveMapController {
     if (_drawing || map == null) return;
     _drawing = true;
     try {
-      final passed = _glide.step(DateTime.now());
+      _glide.step(_now());
       if (!_glide.isMoving) {
         _timer?.cancel();
         _timer = null;
       }
-      await map.setGeoJsonSource('pos-src', _markerGeoJson());
-      if (passed) await map.setGeoJsonSource('route-src', _routeGeoJson());
+      if (_glide.isMoving && !_movedVisibly) return;
+      // The route first: the marker's piece of line starts where it ends.
+      if (_glide.reached - _sentPoints >= _tailPoints) await _sendRoute(map);
+      await _sendMarker(map);
       // The marker moves in small steps already, so the camera needs no animation of its own.
       if (following.value) await _moveCamera(animate: false);
     } finally {
@@ -271,12 +331,35 @@ final class LiveMapController {
     }
   }
 
+  bool get _movedVisibly {
+    final from = _drawnAt;
+    final to = _glide.position;
+    if (from == null || to == null) return true;
+    final before = _drawnBearing;
+    final now = _glide.bearing;
+    if (before == null || now == null) return true;
+    final turn = ((now - before + 540) % 360 - 180).abs();
+    return turn >= _smallestTurnDegrees ||
+        metresBetween(from, to) >= _smallestMoveMetres;
+  }
+
+  Future<void> _sendRoute(MapLibreMapController map) {
+    _sentPoints = _glide.reached;
+    return map.setGeoJsonSource('route-src', _routeGeoJson());
+  }
+
+  Future<void> _sendMarker(MapLibreMapController map) {
+    _drawnAt = _glide.position;
+    _drawnBearing = _glide.bearing;
+    return map.setGeoJsonSource('pos-src', _markerGeoJson());
+  }
+
   Future<void> _drawAll() async {
     final map = _map;
     if (!_styleReady || !_visible || map == null) return;
     await map.setGeoJsonSource('zone-src', _zoneGeoJson());
-    await map.setGeoJsonSource('route-src', _routeGeoJson());
-    await map.setGeoJsonSource('pos-src', _markerGeoJson());
+    await _sendRoute(map);
+    await _sendMarker(map);
     if (_shotDue) {
       await _playShot();
     } else if (following.value) {
@@ -318,17 +401,17 @@ final class LiveMapController {
     if (calm) {
       await map.moveCamera(update);
     } else {
-      _shotEnds = DateTime.now().add(duration);
+      _shotEnds = _now().add(duration);
       await map.animateCamera(update, duration: duration);
     }
   }
 
   Future<void> _moveCamera({required bool animate}) async {
     // Following the marker would cut a running flight short.
-    if (_shotEnds?.isAfter(DateTime.now()) ?? false) return;
+    if (_shotEnds?.isAfter(_now()) ?? false) return;
     final map = _map;
     final position = _glide.position;
-    if (!_styleReady || map == null || position == null) return;
+    if (!_styleReady || !_visible || map == null || position == null) return;
     final target = LatLng(position.lat, position.lng);
     // Keep the zoom the user chose while following.
     final update = _zoomedIn
@@ -339,7 +422,7 @@ final class LiveMapController {
         : _firstFlight;
     _zoomedIn = true;
     if (animate) {
-      _shotEnds = DateTime.now().add(duration);
+      _shotEnds = _now().add(duration);
       await map.animateCamera(update, duration: duration);
     } else {
       await map.moveCamera(update);
@@ -358,16 +441,20 @@ final class LiveMapController {
   static List<double> _json(GeoPoint p) => [p.lng, p.lat];
 
   Map<String, dynamic> _routeGeoJson() => _collection([
-    if (_glide.reached > 1)
-      _line(_glide.route.take(_glide.reached).map(_json).toList()),
+    if (_sentPoints > 1)
+      _line(_glide.route.take(_sentPoints).map(_json).toList()),
   ]);
 
   Map<String, dynamic> _markerGeoJson() {
     final position = _glide.position;
+    final tail = [
+      if (_sentPoints > 0)
+        ..._glide.route.getRange(_sentPoints - 1, _glide.reached),
+      if (_glide.isMoving) ?position,
+    ];
     return _collection([
       if (position != null) ...[
-        if (_glide.isMoving && _glide.reached > 0)
-          _line([_json(_glide.route[_glide.reached - 1]), _json(position)]),
+        if (tail.length > 1) _line(tail.map(_json).toList()),
         {
           'type': 'Feature',
           'properties': _parked || _glide.bearing == null

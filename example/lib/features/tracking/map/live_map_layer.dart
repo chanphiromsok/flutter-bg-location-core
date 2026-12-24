@@ -24,7 +24,10 @@ class LiveMapLayer extends StatelessWidget {
       child: LayoutBuilder(
         builder: (_, constraints) {
           controller.viewport = constraints.biggest;
-          return _map;
+          return ValueListenableBuilder(
+            valueListenable: controller.loaded,
+            builder: (_, loaded, _) => loaded ? _map : const SizedBox.expand(),
+          );
         },
       ),
     ),
@@ -32,7 +35,7 @@ class LiveMapLayer extends StatelessWidget {
 
   Widget get _map => MapLibreMap(
     styleString: kMapStyle,
-    initialCameraPosition: const CameraPosition(target: LatLng(0, 0)),
+    initialCameraPosition: controller.startCamera,
     // The engine owns GPS: the map only draws the points it is given.
     myLocationEnabled: false,
     compassEnabled: false,

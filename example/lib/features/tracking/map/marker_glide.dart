@@ -70,19 +70,18 @@ final class MarkerGlide {
     }
   }
 
-  /// Moves the marker to where it should be at [now]. True when it passed a point, so the line has grown.
-  bool step(DateTime now) {
+  /// Moves the marker to where it should be at [now].
+  void step(DateTime now) {
     final arrival = _arrival;
     final last = _lastStep;
     if (!isMoving || arrival == null || last == null || position == null) {
-      return false;
+      return;
     }
     final left = arrival.difference(last).inMicroseconds;
     final elapsed = now.difference(last).inMicroseconds;
     _lastStep = now;
     if (elapsed >= left) {
-      finish();
-      return true;
+      return finish();
     }
 
     var ahead = 0.0;
@@ -92,7 +91,6 @@ final class MarkerGlide {
       at = point;
     }
     var metres = ahead * elapsed / left;
-    var passed = false;
     while (isMoving) {
       final next = route[reached];
       final distance = metresBetween(position!, next);
@@ -108,12 +106,10 @@ final class MarkerGlide {
       metres -= distance;
       position = next;
       reached++;
-      passed = true;
     }
-    return passed;
   }
 
-  /// A quarter of the way each step, over the shorter side: a turn looks like a turn.
+  /// A third of the way each step, over the shorter side: a turn looks like a turn.
   void _turnTowards(double? target) {
     if (target == null) return;
     final now = bearing;
@@ -122,7 +118,7 @@ final class MarkerGlide {
       return;
     }
     final turn = (target - now + 540) % 360 - 180;
-    bearing = (now + turn / 4 + 360) % 360;
+    bearing = (now + turn / 3 + 360) % 360;
   }
 }
 

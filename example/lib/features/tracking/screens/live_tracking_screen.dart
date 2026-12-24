@@ -176,6 +176,8 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
   }
 
   Future<void> _refreshCount() async {
+    // Counting reads the database. In the pocket nobody sees it, and coming back refreshes it.
+    if (!_map.visible) return;
     final count = await BgEngine.getCount();
     if (mounted) _hud.storedPoints.value = count;
   }
