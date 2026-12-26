@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 import 'package:maplibre_gl/maplibre_gl.dart';
 
@@ -49,16 +50,23 @@ enum _Shot { position, wholeRoute }
 final class LiveMapController {
   LiveMapController({
     bool deferLoad = false,
-    this.unloadDelay = const Duration(minutes: 2),
+    this.unloadDelay,
     @visibleForTesting this._now = DateTime.now,
   }) : _canLoad = !deferLoad,
        loaded = ValueNotifier(!deferLoad && _startsOnScreen);
 
   final DateTime Function() _now;
 
-  /// How long Android waits in the background before tearing down MapLibre to free RAM.
-  /// Short screen locks keep the map warm; long parked stretches still release it completely.
-  final Duration unloadDelay;
+  /// Optional override for how long the map stays warm in the background before tearing down MapLibre.
+  /// Defaults to 2 minutes on Android (keeps short screen locks warm) and immediate (`Duration.zero`)
+  /// on iOS so `MLNMapView` is released before iOS enters `paused` / Jetsam background limits.
+  final Duration? unloadDelay;
+
+  Duration get _effectiveUnloadDelay =>
+      unloadDelay ??
+      (defaultTargetPlatform == TargetPlatform.iOS
+          ? Duration.zero
+          : const Duration(minutes: 2));
 
   static const _followZoom = 16.5;
   static const _shotDuration = Duration(milliseconds: 700);
@@ -190,26 +198,81 @@ final class LiveMapController {
       _unloadTimer = null;
       if (_canLoad) loaded.value = true;
       unawaited(_drawAll());
-    } else if (defaultTargetPlatform == TargetPlatform.android) {
+    } else {
       _unloadTimer?.cancel();
-      if (unloadDelay <= Duration.zero) {
-        unawaited(_unload());
+      _unloadTimer = null;
+      final delay = _effectiveUnloadDelay;
+      if (delay <= Duration.zero) {
+        if (defaultTargetPlatform == TargetPlatform.iOS) {
+          unloadNow();
+        } else {
+          unawaited(_unload());
+        }
       } else {
-        _unloadTimer = Timer(unloadDelay, () => unawaited(_unload()));
+        _unloadTimer = Timer(delay, () => unawaited(_unload()));
       }
     }
   }
 
-  Future<void> _unload() async {
-    final camera = await _map?.queryCameraPosition();
-    if (_visible || !loaded.value) return;
-    if (_zoomedIn && camera != null) startCamera = camera;
+  /// Immediately releases MapLibre (used on iOS backgrounding, force-quit/detach, and memory pressure).
+  ///
+  /// Flushes the dirty widget subtree directly via `buildScope` + `finalizeTree` so the native
+  /// `MLNMapView` / `MapLibreMap` platform view is disposed immediately in the background without
+  /// scheduling a GPU/Metal raster frame.
+  void unloadNow() {
+    _unloadTimer?.cancel();
+    _unloadTimer = null;
+    if (!loaded.value) return;
+    final pos = _glide.position;
+    if (_zoomedIn && pos != null) {
+      startCamera = CameraPosition(
+        target: LatLng(pos.lat, pos.lng),
+        zoom: _followZoom,
+      );
+    }
     _map = null;
     _styleReady = false;
     _drawing = false;
     loaded.value = false;
-    // Flutter draws no frames in the background, and without this one the map would stay.
-    WidgetsBinding.instance.scheduleWarmUpFrame();
+    _flushUnloadTree();
+  }
+
+  void _flushUnloadTree() {
+    final binding = WidgetsBinding.instance;
+    // Flutter stops vsync ticks on backgrounding, and iOS's `FlutterPlatformViewsController`
+    // only drains `_viewsToDispose` (triggering `MapLibreMapController.deinit`) when a frame
+    // is actually drawn and submitted. Calling `handleBeginFrame` + `handleDrawFrame`
+    // synchronously inside `onHide` tears down the `UiKitView` before iOS enters `paused`.
+    if (binding.schedulerPhase == SchedulerPhase.idle) {
+      binding.handleBeginFrame(null);
+      binding.handleDrawFrame();
+    } else {
+      binding.scheduleWarmUpFrame();
+    }
+  }
+
+  Future<void> _unload() async {
+    CameraPosition? camera;
+    try {
+      camera = await _map?.queryCameraPosition().timeout(
+        const Duration(milliseconds: 100),
+      );
+    } catch (_) {}
+    if (_visible || !loaded.value) return;
+    final pos = _glide.position;
+    if (_zoomedIn && camera != null) {
+      startCamera = camera;
+    } else if (_zoomedIn && pos != null) {
+      startCamera = CameraPosition(
+        target: LatLng(pos.lat, pos.lng),
+        zoom: _followZoom,
+      );
+    }
+    _map = null;
+    _styleReady = false;
+    _drawing = false;
+    loaded.value = false;
+    _flushUnloadTree();
   }
 
   void onUserMove() {

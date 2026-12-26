@@ -1,5 +1,6 @@
 import 'package:bg_location_example/features/tracking/map/live_map_controller.dart';
 import 'package:bg_location_example/features/tracking/widgets/fix_inspector_card.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maplibre_gl/maplibre_gl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -262,6 +263,38 @@ void main() {
     controller.attach(next);
     await tester.runAsync(controller.onStyleLoaded);
     expect(line(next.route.last), [51.5, 51.6]);
+    controller.dispose();
+  });
+
+  testWidgets('on iOS, hiding unloads immediately without waiting for delay', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    await open(tester);
+    expect(controller.loaded.value, isTrue);
+
+    controller.visible = false;
+    expect(controller.loaded.value, isFalse);
+
+    controller.visible = true;
+    expect(controller.loaded.value, isTrue);
+    controller.dispose();
+  });
+
+  testWidgets('unloadNow releases the map immediately (force-quit / memory pressure)', (
+    tester,
+  ) async {
+    await open(tester);
+    expect(controller.loaded.value, isTrue);
+
+    controller.visible = false;
+    expect(controller.loaded.value, isTrue); // Android keeps warm until delay
+    controller.unloadNow();
+    expect(controller.loaded.value, isFalse);
+
+    controller.visible = true;
+    expect(controller.loaded.value, isTrue);
     controller.dispose();
   });
 

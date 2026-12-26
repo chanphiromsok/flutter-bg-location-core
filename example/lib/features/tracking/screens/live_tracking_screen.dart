@@ -47,7 +47,8 @@ class LiveTrackingScreen extends StatefulWidget {
   State<LiveTrackingScreen> createState() => _LiveTrackingScreenState();
 }
 
-class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
+class _LiveTrackingScreenState extends State<LiveTrackingScreen>
+    with WidgetsBindingObserver {
   static const _ambientCacheBytes = 100 * 1024 * 1024;
 
   final _hud = TrackingHudController();
@@ -61,20 +62,44 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     if (_map.visible) _subscribe();
     _lifecycle = AppLifecycleListener(
+      onInactive: () {
+        if (!_isAndroid) {
+          _map.visible = false;
+        }
+      },
       onHide: () {
         _unsubscribe();
         _map.visible = false;
+      },
+      onDetach: () {
+        _unsubscribe();
+        _map.unloadNow();
       },
       onShow: () {
         _subscribe();
         _map.visible = true;
         _try(_reloadRoute);
       },
-      onResume: () => _try(_refresh),
+      onResume: () {
+        if (!_isAndroid && !_map.visible) {
+          _subscribe();
+          _map.visible = true;
+          _try(_reloadRoute);
+        }
+        _try(_refresh);
+      },
     );
     _try(_restore);
+  }
+
+  @override
+  void didHaveMemoryPressure() {
+    if (!_map.visible) {
+      _map.unloadNow();
+    }
   }
 
   void _subscribe() {
@@ -92,6 +117,7 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _unsubscribe();
     _lifecycle.dispose();
     _map.dispose();
