@@ -102,6 +102,57 @@ Future<bool> offerAlwaysInSettings(
     ) ??
     false;
 
+/// Shown on Android when the phone's battery settings can stop tracking in the background.
+/// True to open the phone maker's autostart/battery settings, false to ride without changing them.
+Future<bool> offerOemBatterySettings(
+  BuildContext context, {
+  required String instructions,
+  required bool restricted,
+}) async =>
+    await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: Colors.white,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(28)),
+          side: BorderSide(color: AppColors.darkInk, width: 3),
+        ),
+        title: Text(
+          'Keep running in background',
+          style: AppText.loud(22, AppColors.darkInk),
+        ),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 16,
+            children: [
+              _Reason(
+                '🔋',
+                restricted
+                    ? 'Background battery is restricted'
+                    : 'Battery optimisation is on',
+                'This phone can stop recording a trip when the screen is off unless it is allowed to run freely.',
+              ),
+              if (instructions.isNotEmpty)
+                _Reason('⚙️', 'On this phone', instructions),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Ride without'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: FilledButton.styleFrom(backgroundColor: AppColors.darkInk),
+            child: const Text('Open phone settings'),
+          ),
+        ],
+      ),
+    ) ??
+    false;
+
 class _Reason extends StatelessWidget {
   const _Reason(this.emoji, this.title, this.text);
 

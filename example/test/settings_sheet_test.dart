@@ -4,9 +4,16 @@ import 'package:material_ui/material_ui.dart';
 
 void main() {
   var opened = 0;
+  var oemOpened = 0;
   Future<void> open(
     WidgetTester tester, {
     required Future<void> Function(Map<String, Object?>) onSave,
+    bool isAndroid = false,
+    int? storedCount,
+    Future<void> Function()? onResetDefaults,
+    Future<void> Function()? onUploadNow,
+    Future<void> Function()? onClearLocations,
+    OemBatteryGuide? oemBattery,
   }) async {
     // A small phone: an overflow fails the test.
     tester.view
@@ -24,16 +31,30 @@ void main() {
                   'desiredAccuracy': 'high',
                   'locationUpdateIntervalMs': 5000,
                   'distanceFilter': 10.0,
+                  'stationaryRadius': 30.0,
                   'stopTimeoutMs': 180000,
+                  'maxAccuracy': 50.0,
+                  'enableActivityRecognition': true,
+                  'enableSignificantMotion': true,
+                  'directGps': false,
+                  'preventSuspend': true,
+                  'disableStopDetection': false,
+                  'stopOnTerminate': false,
                   'url': 'https://example.com',
                   'debug': true,
                 },
+                isAndroid: isAndroid,
+                storedCount: storedCount,
+                onResetDefaults: onResetDefaults,
+                onUploadNow: onUploadNow,
+                onClearLocations: onClearLocations,
                 onSave: onSave,
                 onShareReport: () async {},
                 permissions: () async => const [
                   (name: 'Location', value: 'Only while using', enough: false),
                 ],
                 onOpenPhoneSettings: () async => opened++,
+                oemBattery: oemBattery,
               ),
             ),
             child: const Text('open'),
@@ -96,5 +117,119 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('not allowed'), findsOneWidget);
     expect(find.text('Settings'), findsOneWidget);
+  });
+
+  testWidgets('shows Android OEM battery guidance and opens autostart settings', (
+    tester,
+  ) async {
+    oemOpened = 0;
+    await open(
+      tester,
+      onSave: (_) async {},
+      oemBattery: (
+        instructions: 'Enable Autostart and lock the app in Recents',
+        onOpen: () async => oemOpened++,
+      ),
+    );
+    await tester.ensureVisible(find.text('BATTERY & AUTOSTART'));
+    await tester.pump();
+    expect(
+      find.text('Enable Autostart and lock the app in Recents'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('BATTERY & AUTOSTART'));
+    await tester.pump();
+    expect(oemOpened, 1);
+  });
+
+  testWidgets('saves Pathlight-style radius, maxAccuracy, and behavior toggles', (
+    tester,
+  ) async {
+    Map<String, Object?>? saved;
+    await open(
+      tester,
+      isAndroid: true,
+      onSave: (changes) async => saved = {...changes},
+    );
+
+    await tester.ensureVisible(find.text('200 m'));
+    await tester.tap(find.text('200 m'));
+    await tester.ensureVisible(find.text('150 m').last);
+    await tester.tap(find.text('150 m').last);
+    await tester.ensureVisible(find.text('Prevent suspend'));
+    await tester.tap(find.text('Prevent suspend'));
+    await tester.ensureVisible(find.text('Disable stop detection'));
+    await tester.tap(find.text('Disable stop detection'));
+    await tester.ensureVisible(find.text('Stop on terminate'));
+    await tester.tap(find.text('Stop on terminate'));
+    await tester.ensureVisible(find.text('Direct GPS (high-accuracy trips)'));
+    await tester.tap(find.text('Direct GPS (high-accuracy trips)'));
+    await tester.pump();
+
+    await tester.tap(find.text('SAVE CHANGES'));
+    await tester.pumpAndSettle();
+    expect(saved, {
+      'stationaryRadius': 200.0,
+      'maxAccuracy': 150.0,
+      'preventSuspend': false,
+      'disableStopDetection': true,
+      'stopOnTerminate': true,
+      'directGps': true,
+    });
+  });
+
+  testWidgets('hides Android-only toggles on iOS', (tester) async {
+    await open(tester, isAndroid: false, onSave: (_) async {});
+    expect(find.text('Significant motion (sns_smd)'), findsNothing);
+    expect(find.text('Direct GPS (high-accuracy trips)'), findsNothing);
+  });
+
+  testWidgets('reset, upload now, and confirmed clear locations work', (
+    tester,
+  ) async {
+    var resets = 0;
+    var uploads = 0;
+    var clears = 0;
+    await open(
+      tester,
+      storedCount: 42,
+      onResetDefaults: () async => resets++,
+      onUploadNow: () async => uploads++,
+      onClearLocations: () async => clears++,
+      onSave: (_) async {},
+    );
+
+    await tester.ensureVisible(find.text('UPLOAD NOW'));
+    await tester.pump();
+    expect(find.text('42 recorded points stored on this phone.'), findsOneWidget);
+    await tester.tap(find.text('UPLOAD NOW'));
+    await tester.pump();
+    expect(uploads, 1);
+
+    // Cancel leaves locations untouched and keeps the sheet open.
+    await tester.ensureVisible(find.text('CLEAR STORED LOCATIONS'));
+    await tester.tap(find.text('CLEAR STORED LOCATIONS'));
+    await tester.pumpAndSettle();
+    expect(find.text('Clear trail?'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(clears, 0);
+    expect(find.text('Settings'), findsOneWidget);
+
+    // Confirm clears locations and closes the sheet.
+    await tester.tap(find.text('CLEAR STORED LOCATIONS'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Clear'));
+    await tester.pumpAndSettle();
+    expect(clears, 1);
+    expect(find.text('Settings'), findsNothing);
+
+    // Re-open and test Reset button in header.
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Reset'));
+    await tester.pumpAndSettle();
+    expect(resets, 1);
+    expect(find.text('Settings'), findsNothing);
   });
 }

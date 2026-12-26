@@ -3,15 +3,18 @@ import 'dart:async';
 import 'package:bg_location_core/bg_location_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:maplibre_gl/maplibre_gl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../../core/theme/app_theme.dart';
 import '../../settings/beta_report.dart';
 import '../../settings/settings_sheet.dart';
 import '../map/live_map_controller.dart';
 import '../map/live_map_layer.dart';
 import '../state/tracking_hud_controller.dart';
+import '../widgets/fix_inspector_card.dart';
 import '../widgets/map_buttons.dart';
 import '../widgets/one_shot_effects.dart';
 import '../widgets/permission_intro.dart';
@@ -45,31 +48,51 @@ class LiveTrackingScreen extends StatefulWidget {
 }
 
 class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
+  static const _ambientCacheBytes = 100 * 1024 * 1024;
+
   final _hud = TrackingHudController();
-  final _map = LiveMapController();
+  final _map = LiveMapController(deferLoad: true);
   final _shockwave = EffectTrigger();
-  late final StreamSubscription<BgEvent> _events;
+  StreamSubscription<BgEvent>? _events;
   late final AppLifecycleListener _lifecycle;
   bool _busy = false;
+  bool _askedOemBattery = false;
 
   @override
   void initState() {
     super.initState();
-    _events = BgEngine.events.listen(
-      _onEvent,
-      onError: (Object e) => _say('$e'),
-    );
+    if (_map.visible) _subscribe();
     _lifecycle = AppLifecycleListener(
-      onHide: () => _map.visible = false,
-      onShow: () => _map.visible = true,
+      onHide: () {
+        _unsubscribe();
+        _map.visible = false;
+      },
+      onShow: () {
+        _subscribe();
+        _map.visible = true;
+        _try(_reloadRoute);
+      },
       onResume: () => _try(_refresh),
     );
     _try(_restore);
   }
 
+  void _subscribe() {
+    _events ??= BgEngine.events.listen(
+      _onEvent,
+      onError: (Object e) => _say('$e'),
+    );
+  }
+
+  /// With nobody listening, the plugin detaches from the native engine so background fixes never wake Dart.
+  void _unsubscribe() {
+    _events?.cancel();
+    _events = null;
+  }
+
   @override
   void dispose() {
-    _events.cancel();
+    _unsubscribe();
     _lifecycle.dispose();
     _map.dispose();
     _hud.dispose();
@@ -83,7 +106,14 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
     switch (event) {
       case LocationEvent(:final record):
         _showNumbers(record);
-        _map.pushFix(lat: record.latitude, lng: record.longitude);
+        _map.pushFix(
+          lat: record.latitude,
+          lng: record.longitude,
+          accuracyM: record.accuracy,
+          speedMps: record.speed,
+          timestampMs: record.timestamp,
+          motionState: record.motionState,
+        );
         _try(_refreshCount);
       case StillFixEvent(:final record):
         _showNumbers(record);
@@ -141,18 +171,41 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
 
   /// The engine may have been recording while this app was closed: show what it has.
   Future<void> _restore() async {
-    if ((await BgEngine.getConfig())['notificationChannelId'] != _channel) {
-      await BgEngine.setConfig(_firstConfig);
-    }
-    await _showConfig();
-    final trip = currentTrip(await BgEngine.getLocations(limit: 20000));
-    if (!mounted) return;
-    if (trip.isNotEmpty) {
-      _hud.accuracyM.value = trip.last.accuracy.round();
-      _hud.activity.value = trip.last.motionState;
-      await _map.setRoute(trip.map((r) => (lat: r.latitude, lng: r.longitude)));
+    unawaited(
+      setMaximumAmbientCacheSize(_ambientCacheBytes).catchError((_) {}),
+    );
+    try {
+      if ((await BgEngine.getConfig())['notificationChannelId'] != _channel) {
+        await BgEngine.setConfig(_firstConfig);
+      }
+      await _showConfig();
+      await _reloadRoute(seedCamera: true);
+    } finally {
+      _map.allowLoad();
     }
     await _refresh();
+  }
+
+  Future<void> _reloadRoute({bool seedCamera = false}) async {
+    final trip = currentTrip(await BgEngine.getLocations(limit: 20000));
+    if (!mounted || trip.isEmpty) return;
+    _hud.accuracyM.value = trip.last.accuracy.round();
+    _hud.activity.value = trip.last.motionState;
+    if (seedCamera) {
+      _map.seedStartCamera(lat: trip.last.latitude, lng: trip.last.longitude);
+    }
+    await _map.mergeRouteFixes(
+      trip.map(
+        (r) => (
+          lat: r.latitude,
+          lng: r.longitude,
+          accuracyM: r.accuracy,
+          speedMps: r.speed,
+          timestampMs: r.timestamp,
+          motionState: r.motionState,
+        ),
+      ),
+    );
   }
 
   Future<void> _showConfig() async {
@@ -233,11 +286,33 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
       // Show in the settings what is really in use.
       await BgEngine.setConfig({'enableActivityRecognition': false});
     }
-    if (always || !mounted) return true;
+    if (always || !mounted) {
+      await _maybeAskOemBattery();
+      return true;
+    }
     // The system does not ask a second time, so only its settings help now.
-    if (!await offerAlwaysInSettings(context, android: _isAndroid)) return true;
+    if (!await offerAlwaysInSettings(context, android: _isAndroid)) {
+      await _maybeAskOemBattery();
+      return true;
+    }
     await openAppSettings();
     return false;
+  }
+
+  /// On Android, prompts once per session if battery restrictions can stop background tracking.
+  Future<void> _maybeAskOemBattery() async {
+    if (!_isAndroid || _askedOemBattery || !mounted) return;
+    final power = await BgEngine.getBackgroundPowerStatus();
+    if (power.isUnrestricted || !mounted) return;
+    _askedOemBattery = true;
+    final guidance = await BgEngine.getOemPowerGuidance();
+    if (!mounted) return;
+    final open = await offerOemBatterySettings(
+      context,
+      instructions: guidance.instructions,
+      restricted: power.backgroundRestricted || power.standbyBucketRestricted,
+    );
+    if (open) await BgEngine.launchOemPowerSettings();
   }
 
   Future<bool> _requestAlways() async {
@@ -253,7 +328,7 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
     final always = await Permission.locationAlways.isGranted;
     final inUse = always || await Permission.locationWhenInUse.isGranted;
     final motion = await _motion.isGranted;
-    return [
+    final rows = <PermissionState>[
       (
         name: 'Location',
         value: always
@@ -269,6 +344,19 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
         enough: motion,
       ),
     ];
+    if (_isAndroid) {
+      final power = await BgEngine.getBackgroundPowerStatus();
+      rows.add((
+        name: 'Background battery',
+        value: power.isUnrestricted
+            ? 'Unrestricted'
+            : power.backgroundRestricted || power.standbyBucketRestricted
+            ? 'Restricted'
+            : 'Optimised',
+        enough: power.isUnrestricted,
+      ));
+    }
+    return rows;
   }
 
   static final _isAndroid = defaultTargetPlatform == TargetPlatform.android;
@@ -301,13 +389,88 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
     );
   });
 
+  /// Full preset applied by Settings -> Reset (matches `_firstConfig` + defaults for live toggles).
+  static const _resetConfig = <String, Object?>{
+    ..._firstConfig,
+    'enableSignificantMotion': true,
+    'directGps': false,
+    'preventSuspend': true,
+    'disableStopDetection': false,
+    'stopOnTerminate': false,
+  };
+
+  Future<void> _resetConfigDefaults() async {
+    await BgEngine.setConfig(_resetConfig);
+    await _showConfig();
+    _say('Default settings restored.');
+  }
+
+  Future<void> _uploadNow() async {
+    await BgEngine.sync();
+    await _refreshCount();
+    _say('Upload triggered.');
+  }
+
+  Future<void> _confirmAndClearLocations() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Clear trail?'),
+        content: const Text(
+          'This deletes every recorded point on this phone.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            style: TextButton.styleFrom(foregroundColor: AppColors.hotCoral),
+            child: const Text('Clear'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) {
+      await _try(_clearLocations);
+    }
+  }
+
+  Future<void> _clearLocations() async {
+    final removed = await BgEngine.destroyLocations();
+    await BgEngine.resetOdometer();
+    await _map.clearSelection();
+    await _map.setRoute(const []);
+    if (!mounted) return;
+    _hud.setTrip(0);
+    _hud.storedPoints.value = 0;
+    _say(
+      removed == 0
+          ? 'Trail cleared.'
+          : 'Cleared $removed stored ${removed == 1 ? 'point' : 'points'}.',
+    );
+  }
+
   Future<void> _openSettings() => _try(() async {
     final config = await BgEngine.getConfig();
+    final build = await BgEngine.getBuildInfo();
+    final guidance = _isAndroid ? await BgEngine.getOemPowerGuidance() : null;
     if (!mounted) return;
     await showSettingsSheet(
       context,
       SettingsSheet(
         config: config,
+        isAndroid: _isAndroid,
+        storedCount: _hud.storedPoints.value,
+        onResetDefaults: _resetConfigDefaults,
+        onUploadNow: _uploadNow,
+        onClearLocations: _clearLocations,
+        buildInfo: (
+          version: build.version,
+          commit: build.commit,
+          commitMessage: build.commitMessage,
+        ),
         onSave: (changes) async {
           if (changes['enableActivityRecognition'] == true) {
             if (!await _motion.request().isGranted) {
@@ -322,12 +485,28 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
         onShareReport: _shareReport,
         permissions: _permissionStates,
         onOpenPhoneSettings: openAppSettings,
+        oemBattery: guidance == null
+            ? null
+            : (
+                instructions: guidance.instructions,
+                onOpen: () async {
+                  if (!await BgEngine.launchOemPowerSettings()) {
+                    throw 'Could not open the phone battery settings.';
+                  }
+                },
+              ),
       ),
     );
   });
 
   Future<void> _shareReport() async {
-    final report = await writeBetaReport(await BgEngine.getConfig());
+    final build = await BgEngine.getBuildInfo();
+    final label =
+        '${build.version} (${build.commit})${build.commitMessage.isEmpty ? '' : ' ${build.commitMessage}'}';
+    final report = await writeBetaReport(
+      await BgEngine.getConfig(),
+      buildInfo: label,
+    );
     if (report == null) {
       throw 'No log yet. Switch it on above, save, and take a trip first.';
     }
@@ -382,10 +561,21 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
         LiveMapLayer(controller: _map, onError: (e) => _say('map: $e')),
         Shockwave(trigger: _shockwave),
         TopHudBar(hud: _hud, onToggleLowPower: _toggleLowPower),
+        FixInspectorCard(
+          selected: _map.selectedFix,
+          onPrev: () => unawaited(_map.stepSelectedFix(-1)),
+          onNext: () => unawaited(_map.stepSelectedFix(1)),
+          onClose: () => unawaited(_map.clearSelection()),
+          onCopy: (coords) {
+            unawaited(Clipboard.setData(ClipboardData(text: coords)));
+            _say('Copied $coords');
+          },
+        ),
         BottomTelemetryDock(
           hud: _hud,
           buttons: MapButtons(
             following: _map.following,
+            onClear: _confirmAndClearLocations,
             onLocate: _locate,
             onSettings: _openSettings,
           ),

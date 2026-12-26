@@ -63,4 +63,43 @@ void main() {
     await tester.pump(const Duration(milliseconds: 200));
     expect(closed, isTrue);
   });
+
+  testWidgets('OEM battery prompt shows phone guidance and returns choice', (
+    tester,
+  ) async {
+    tester.view
+      ..devicePixelRatio = 1
+      ..physicalSize = const Size(320, 568); // an overflow fails the test
+    addTearDown(tester.view.reset);
+    bool? answer;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => TextButton(
+            onPressed: () async => answer = await offerOemBatterySettings(
+              context,
+              instructions:
+                  'App Info → Battery usage → enable Allow background activity and Allow auto-launch, and lock the app in Recents',
+              restricted: true,
+            ),
+            child: const Text('open'),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    expect(find.text('Background battery is restricted'), findsOneWidget);
+    expect(find.textContaining('lock the app in Recents'), findsOneWidget);
+    await tester.tap(find.text('Open phone settings'));
+    await tester.pumpAndSettle();
+    expect(answer, isTrue);
+
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ride without'));
+    await tester.pumpAndSettle();
+    expect(answer, isFalse);
+  });
 }

@@ -669,6 +669,162 @@ struct ErrorEvent: BgEvent, Hashable, CustomStringConvertible {
   }
 }
 
+/// What the phone's battery settings allow this app to do in the background (Android).
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct BackgroundPowerStatus: Hashable, CustomStringConvertible {
+  /// Exempt from Doze ("Don't optimize" / "Unrestricted").
+  var ignoringBatteryOptimizations: Bool
+  /// Battery use is set to "Restricted". Android 9+; `false` before.
+  var backgroundRestricted: Bool
+  /// `UsageStatsManager.STANDBY_BUCKET_...`, or -1 when unknown.
+  var standbyBucket: Int64
+  /// Android put the app into the restricted standby bucket. Android 11+.
+  var standbyBucketRestricted: Bool
+  /// Nothing in the standard Android settings holds the app back.
+  var isUnrestricted: Bool
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> BackgroundPowerStatus? {
+    let ignoringBatteryOptimizations = pigeonVar_list[0] as! Bool
+    let backgroundRestricted = pigeonVar_list[1] as! Bool
+    let standbyBucket = pigeonVar_list[2] as! Int64
+    let standbyBucketRestricted = pigeonVar_list[3] as! Bool
+    let isUnrestricted = pigeonVar_list[4] as! Bool
+
+    return BackgroundPowerStatus(
+      ignoringBatteryOptimizations: ignoringBatteryOptimizations,
+      backgroundRestricted: backgroundRestricted,
+      standbyBucket: standbyBucket,
+      standbyBucketRestricted: standbyBucketRestricted,
+      isUnrestricted: isUnrestricted
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      ignoringBatteryOptimizations,
+      backgroundRestricted,
+      standbyBucket,
+      standbyBucketRestricted,
+      isUnrestricted,
+    ]
+  }
+  static func == (lhs: BackgroundPowerStatus, rhs: BackgroundPowerStatus) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.ignoringBatteryOptimizations, rhs.ignoringBatteryOptimizations) && MessagesPigeonInternal.deepEquals(lhs.backgroundRestricted, rhs.backgroundRestricted) && MessagesPigeonInternal.deepEquals(lhs.standbyBucket, rhs.standbyBucket) && MessagesPigeonInternal.deepEquals(lhs.standbyBucketRestricted, rhs.standbyBucketRestricted) && MessagesPigeonInternal.deepEquals(lhs.isUnrestricted, rhs.isUnrestricted)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("BackgroundPowerStatus")
+    MessagesPigeonInternal.deepHash(value: ignoringBatteryOptimizations, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: backgroundRestricted, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: standbyBucket, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: standbyBucketRestricted, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: isUnrestricted, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "BackgroundPowerStatus(ignoringBatteryOptimizations: \(String(describing: ignoringBatteryOptimizations)), backgroundRestricted: \(String(describing: backgroundRestricted)), standbyBucket: \(String(describing: standbyBucket)), standbyBucketRestricted: \(String(describing: standbyBucketRestricted)), isUnrestricted: \(String(describing: isUnrestricted)))"
+  }
+}
+
+/// Where the user finds the battery switches of this phone maker.
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct OemPowerGuidance: Hashable, CustomStringConvertible {
+  /// The phone maker family, such as `xiaomi` or `generic`.
+  var manufacturerGroup: String
+  /// What the user should switch on, in English.
+  var instructions: String
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> OemPowerGuidance? {
+    let manufacturerGroup = pigeonVar_list[0] as! String
+    let instructions = pigeonVar_list[1] as! String
+
+    return OemPowerGuidance(
+      manufacturerGroup: manufacturerGroup,
+      instructions: instructions
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      manufacturerGroup,
+      instructions,
+    ]
+  }
+  static func == (lhs: OemPowerGuidance, rhs: OemPowerGuidance) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.manufacturerGroup, rhs.manufacturerGroup) && MessagesPigeonInternal.deepEquals(lhs.instructions, rhs.instructions)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("OemPowerGuidance")
+    MessagesPigeonInternal.deepHash(value: manufacturerGroup, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: instructions, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "OemPowerGuidance(manufacturerGroup: \(String(describing: manufacturerGroup)), instructions: \(String(describing: instructions)))"
+  }
+}
+
+/// Version and git commit baked into the native engine at build time.
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct EngineBuildInfo: Hashable, CustomStringConvertible {
+  /// Library release version (e.g. `1.5.5`).
+  var version: String
+  /// Short git commit SHA (e.g. `615e3af`), or `unknown`.
+  var commit: String
+  /// Git commit subject line, or empty when unavailable.
+  var commitMessage: String
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> EngineBuildInfo? {
+    let version = pigeonVar_list[0] as! String
+    let commit = pigeonVar_list[1] as! String
+    let commitMessage = pigeonVar_list[2] as! String
+
+    return EngineBuildInfo(
+      version: version,
+      commit: commit,
+      commitMessage: commitMessage
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      version,
+      commit,
+      commitMessage,
+    ]
+  }
+  static func == (lhs: EngineBuildInfo, rhs: EngineBuildInfo) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.version, rhs.version) && MessagesPigeonInternal.deepEquals(lhs.commit, rhs.commit) && MessagesPigeonInternal.deepEquals(lhs.commitMessage, rhs.commitMessage)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("EngineBuildInfo")
+    MessagesPigeonInternal.deepHash(value: version, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: commit, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: commitMessage, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "EngineBuildInfo(version: \(String(describing: version)), commit: \(String(describing: commit)), commitMessage: \(String(describing: commitMessage)))"
+  }
+}
+
 private class MessagesPigeonCodecReader: FlutterStandardReader {
   override func readValue(ofType type: UInt8) -> Any? {
     switch type {
@@ -692,6 +848,12 @@ private class MessagesPigeonCodecReader: FlutterStandardReader {
       return NotificationActionEvent.fromList(self.readValue() as! [Any?])
     case 138:
       return ErrorEvent.fromList(self.readValue() as! [Any?])
+    case 139:
+      return BackgroundPowerStatus.fromList(self.readValue() as! [Any?])
+    case 140:
+      return OemPowerGuidance.fromList(self.readValue() as! [Any?])
+    case 141:
+      return EngineBuildInfo.fromList(self.readValue() as! [Any?])
     default:
       return super.readValue(ofType: type)
     }
@@ -729,6 +891,15 @@ private class MessagesPigeonCodecWriter: FlutterStandardWriter {
       super.writeValue(value.toList())
     } else if let value = value as? ErrorEvent {
       super.writeByte(138)
+      super.writeValue(value.toList())
+    } else if let value = value as? BackgroundPowerStatus {
+      super.writeByte(139)
+      super.writeValue(value.toList())
+    } else if let value = value as? OemPowerGuidance {
+      super.writeByte(140)
+      super.writeValue(value.toList())
+    } else if let value = value as? EngineBuildInfo {
+      super.writeByte(141)
       super.writeValue(value.toList())
     } else {
       super.writeValue(value)
@@ -791,6 +962,14 @@ protocol BgLocationHostApi {
   func isIgnoringBatteryOptimizations() throws -> Bool
   /// Opens the system screen where the user can exempt the app from battery optimisation.
   func openBatteryOptimizationSettings() throws
+  /// The battery restrictions on this app. Does not start the engine.
+  func getBackgroundPowerStatus() throws -> BackgroundPowerStatus
+  /// The battery settings instructions for this phone maker.
+  func getOemPowerGuidance() throws -> OemPowerGuidance
+  /// Opens the phone maker's autostart or battery screen, or else App Info. False when nothing opened.
+  func launchOemPowerSettings() throws -> Bool
+  /// Native engine version and git commit stamped at build time. Does not start the engine.
+  func getBuildInfo() throws -> EngineBuildInfo
 }
 
 /// Generated setup class from Pigeon to handle messages through the `binaryMessenger`.
@@ -1049,6 +1228,62 @@ class BgLocationHostApiSetup {
       }
     } else {
       openBatteryOptimizationSettingsChannel.setMessageHandler(nil)
+    }
+    /// The battery restrictions on this app. Does not start the engine.
+    let getBackgroundPowerStatusChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.bg_location_core.BgLocationHostApi.getBackgroundPowerStatus\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      getBackgroundPowerStatusChannel.setMessageHandler { _, reply in
+        do {
+          let result = try api.getBackgroundPowerStatus()
+          reply(wrapResult(result))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      getBackgroundPowerStatusChannel.setMessageHandler(nil)
+    }
+    /// The battery settings instructions for this phone maker.
+    let getOemPowerGuidanceChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.bg_location_core.BgLocationHostApi.getOemPowerGuidance\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      getOemPowerGuidanceChannel.setMessageHandler { _, reply in
+        do {
+          let result = try api.getOemPowerGuidance()
+          reply(wrapResult(result))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      getOemPowerGuidanceChannel.setMessageHandler(nil)
+    }
+    /// Opens the phone maker's autostart or battery screen, or else App Info. False when nothing opened.
+    let launchOemPowerSettingsChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.bg_location_core.BgLocationHostApi.launchOemPowerSettings\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      launchOemPowerSettingsChannel.setMessageHandler { _, reply in
+        do {
+          let result = try api.launchOemPowerSettings()
+          reply(wrapResult(result))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      launchOemPowerSettingsChannel.setMessageHandler(nil)
+    }
+    /// Native engine version and git commit stamped at build time. Does not start the engine.
+    let getBuildInfoChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.bg_location_core.BgLocationHostApi.getBuildInfo\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      getBuildInfoChannel.setMessageHandler { _, reply in
+        do {
+          let result = try api.getBuildInfo()
+          reply(wrapResult(result))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      getBuildInfoChannel.setMessageHandler(nil)
     }
   }
 }

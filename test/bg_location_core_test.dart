@@ -71,6 +71,32 @@ class _FakeApi implements BgLocationHostApi {
   @override
   Future<void> openBatteryOptimizationSettings() async =>
       calls.add('batterySettings');
+  @override
+  Future<BackgroundPowerStatus> getBackgroundPowerStatus() async =>
+      BackgroundPowerStatus(
+        ignoringBatteryOptimizations: true,
+        backgroundRestricted: true,
+        standbyBucket: 45,
+        standbyBucketRestricted: true,
+        isUnrestricted: false,
+      );
+  @override
+  Future<OemPowerGuidance> getOemPowerGuidance() async => OemPowerGuidance(
+    manufacturerGroup: 'xiaomi',
+    instructions: 'Enable Autostart',
+  );
+  @override
+  Future<bool> launchOemPowerSettings() async {
+    calls.add('oemSettings');
+    return true;
+  }
+
+  @override
+  Future<EngineBuildInfo> getBuildInfo() async => EngineBuildInfo(
+    version: '1.5.5',
+    commit: '615e3af',
+    commitMessage: 'test commit',
+  );
 
   @override
   // ignore: non_constant_identifier_names
@@ -122,6 +148,15 @@ void main() {
     expect(await BgEngine.isIgnoringBatteryOptimizations(), isFalse);
     await BgEngine.openBatteryOptimizationSettings();
     expect(api.calls, contains('batterySettings'));
+
+    final power = await BgEngine.getBackgroundPowerStatus();
+    expect(power.backgroundRestricted, isTrue);
+    expect(power.standbyBucket, 45);
+    expect(power.isUnrestricted, isFalse);
+    final guidance = await BgEngine.getOemPowerGuidance();
+    expect(guidance.manufacturerGroup, 'xiaomi');
+    expect(await BgEngine.launchOemPowerSettings(), isTrue);
+    expect(api.calls, contains('oemSettings'));
   });
 
   test('notification button presses arrive as their view id', () async {
@@ -176,6 +211,44 @@ void main() {
     expect(errors, ['sync:boom']);
     for (final s in subs) {
       await s.cancel();
+    }
+  });
+
+  test('cancelling the last listener detaches the source stream, and listening again re-attaches', () async {
+    final sources = <StreamController<BgEvent>>[];
+    BgEngine.mock(
+      api: api,
+      events: () {
+        final ctrl = StreamController<BgEvent>();
+        sources.add(ctrl);
+        return ctrl.stream;
+      },
+    );
+
+    final locations = BgEngine.onLocation;
+    final sub1 = locations.listen((_) {});
+    final sub2 = BgEngine.onStateChange.listen((_) {});
+    expect(sources, hasLength(1));
+    expect(sources.single.hasListener, isTrue);
+
+    await sub1.cancel();
+    expect(sources.single.hasListener, isTrue);
+
+    await sub2.cancel();
+    expect(sources.single.hasListener, isFalse);
+
+    final seen = <double>[];
+    final sub3 = locations.listen((r) => seen.add(r.latitude));
+    expect(sources, hasLength(2));
+    expect(sources.last.hasListener, isTrue);
+    sources.last.add(LocationEvent(record: _fix(12.3)));
+    await Future<void>.delayed(Duration.zero);
+    expect(seen, [12.3]);
+
+    await sub3.cancel();
+    expect(sources.last.hasListener, isFalse);
+    for (final s in sources) {
+      unawaited(s.close());
     }
   });
 }

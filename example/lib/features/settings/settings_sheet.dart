@@ -19,6 +19,19 @@ Future<void> showSettingsSheet(BuildContext context, SettingsSheet sheet) =>
 /// One line of the permissions card.
 typedef PermissionState = ({String name, String value, bool enough});
 
+/// Android manufacturer autostart/battery guidance and launcher shown in the permissions card.
+typedef OemBatteryGuide = ({
+  String instructions,
+  Future<void> Function() onOpen,
+});
+
+/// Native engine build label shown in the settings sheet.
+typedef EngineBuildSummary = ({
+  String version,
+  String commit,
+  String commitMessage,
+});
+
 /// The engine settings a tester is most likely to try. The engine keeps them; this sheet only shows and changes them.
 class SettingsSheet extends StatefulWidget {
   const SettingsSheet({
@@ -27,12 +40,40 @@ class SettingsSheet extends StatefulWidget {
     required this.onShareReport,
     required this.permissions,
     required this.onOpenPhoneSettings,
+    this.isAndroid = false,
+    this.storedCount,
+    this.onResetDefaults,
+    this.onUploadNow,
+    this.onClearLocations,
+    this.oemBattery,
+    this.buildInfo,
     super.key,
   });
 
   /// What the phone allows right now, and whether that is all the app needs.
   final Future<List<PermissionState>> Function() permissions;
   final Future<void> Function() onOpenPhoneSettings;
+
+  /// Shows Android-only engine switches (`enableSignificantMotion`, `directGps`).
+  final bool isAndroid;
+
+  /// Number of points currently stored in the engine's outbox.
+  final int? storedCount;
+
+  /// Restores the app's default tracking settings.
+  final Future<void> Function()? onResetDefaults;
+
+  /// Triggers an immediate outbox upload attempt.
+  final Future<void> Function()? onUploadNow;
+
+  /// Deletes all stored locations and clears the drawn trail (called after user confirmation).
+  final Future<void> Function()? onClearLocations;
+
+  /// Optional Android phone-maker autostart/battery instructions and settings button.
+  final OemBatteryGuide? oemBattery;
+
+  /// Optional native engine version, git commit SHA, and commit subject.
+  final EngineBuildSummary? buildInfo;
 
   /// The config in effect, from `BgEngine.getConfig()`.
   final Map<String, Object?> config;
@@ -101,6 +142,34 @@ class _SettingsSheetState extends State<SettingsSheet> {
     ],
   );
 
+  Future<void> _confirmClear() async {
+    final onClear = widget.onClearLocations;
+    if (onClear == null) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Clear trail?'),
+        content: const Text(
+          'This deletes every recorded point on this phone.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            style: TextButton.styleFrom(foregroundColor: AppColors.hotCoral),
+            child: const Text('Clear'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) {
+      await _run(onClear, close: true);
+    }
+  }
+
   @override
   Widget build(BuildContext context) => Padding(
     // Above the keyboard.
@@ -108,7 +177,11 @@ class _SettingsSheetState extends State<SettingsSheet> {
     child: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const _Header(),
+        _Header(
+          onReset: widget.onResetDefaults == null
+              ? null
+              : () => _run(widget.onResetDefaults!, close: true),
+        ),
         Flexible(
           child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
@@ -133,17 +206,46 @@ class _SettingsSheetState extends State<SettingsSheet> {
                       Icons.straighten_rounded,
                       'AND AFTER MOVING',
                       'distanceFilter',
-                      {5.0: '5 m', 10.0: '10 m', 15.0: '15 m', 25.0: '25 m'},
+                      {
+                        5.0: '5 m',
+                        10.0: '10 m',
+                        15.0: '15 m',
+                        30.0: '30 m',
+                        50.0: '50 m',
+                      },
+                    ),
+                    _choice(
+                      Icons.radar_rounded,
+                      'STATIONARY RADIUS',
+                      'stationaryRadius',
+                      {
+                        30.0: '30 m',
+                        50.0: '50 m',
+                        100.0: '100 m',
+                        150.0: '150 m',
+                        200.0: '200 m',
+                      },
                     ),
                     _choice(
                       Icons.local_parking_rounded,
                       'TRIP ENDS AFTER STANDING STILL',
                       'stopTimeoutMs',
                       {
+                        30000: '30 s',
                         60000: '1 min',
-                        120000: '2 min',
                         180000: '3 min',
                         300000: '5 min',
+                      },
+                    ),
+                    _choice(
+                      Icons.filter_center_focus_rounded,
+                      'MAX ACCURACY FILTER',
+                      'maxAccuracy',
+                      {
+                        30.0: '30 m',
+                        50.0: '50 m',
+                        100.0: '100 m',
+                        150.0: '150 m',
                       },
                     ),
                   ],
@@ -193,28 +295,86 @@ class _SettingsSheetState extends State<SettingsSheet> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const _Label(
-                          Icons.directions_walk_rounded,
-                          'ACTIVITY RECOGNITION',
+                          Icons.tune_rounded,
+                          'ENGINE BEHAVIOR',
                         ),
                         const SizedBox(height: 4),
                         _SwitchRow(
-                          title: 'Use the motion sensors',
+                          title: 'Activity recognition',
+                          subtitle:
+                              'Tells walking, cycling and riding apart, and notices sooner that a trip starts.',
                           value: _value('enableActivityRecognition') == true,
                           onChanged: (on) =>
                               _set('enableActivityRecognition', on),
                         ),
-                        const Text(
-                          'Tells walking, cycling and riding apart, and notices sooner that a trip starts.',
-                          style: _hintStyle,
+                        if (widget.isAndroid) ...[
+                          const Divider(height: 16),
+                          _SwitchRow(
+                            title: 'Significant motion (sns_smd)',
+                            subtitle:
+                                'Hardware motion sensor wakeup from Doze while parked.',
+                            value: _value('enableSignificantMotion') != false,
+                            onChanged: (on) =>
+                                _set('enableSignificantMotion', on),
+                          ),
+                          const Divider(height: 16),
+                          _SwitchRow(
+                            title: 'Direct GPS (high-accuracy trips)',
+                            subtitle:
+                                'Read the GPS chip directly on 1–10 s high-accuracy trips.',
+                            value: _value('directGps') == true,
+                            onChanged: (on) => _set('directGps', on),
+                          ),
+                        ],
+                        const Divider(height: 16),
+                        _SwitchRow(
+                          title: 'Prevent suspend',
+                          subtitle:
+                              'Keep low-power stationary wakeups active instead of passive sleep.',
+                          value: _value('preventSuspend') != false,
+                          onChanged: (on) => _set('preventSuspend', on),
+                        ),
+                        const Divider(height: 16),
+                        _SwitchRow(
+                          title: 'Disable stop detection',
+                          subtitle:
+                              'Stay in moving mode continuously without parking.',
+                          value: _value('disableStopDetection') == true,
+                          onChanged: (on) => _set('disableStopDetection', on),
+                        ),
+                        const Divider(height: 16),
+                        _SwitchRow(
+                          title: 'Stop on terminate',
+                          subtitle:
+                              'Stop tracking if the app is swiped away or killed.',
+                          value: _value('stopOnTerminate') == true,
+                          onChanged: (on) => _set('stopOnTerminate', on),
                         ),
                       ],
                     ),
                   ],
                 ),
+                if (widget.onUploadNow != null ||
+                    widget.onClearLocations != null) ...[
+                  const SizedBox(height: 12),
+                  _TrailDataCard(
+                    storedCount: widget.storedCount,
+                    onUploadNow: widget.onUploadNow == null
+                        ? null
+                        : () => _run(widget.onUploadNow!),
+                    onClearLocations: widget.onClearLocations == null
+                        ? null
+                        : _confirmClear,
+                  ),
+                ],
                 const SizedBox(height: 12),
                 _PermissionsCard(
                   permissions: widget.permissions,
                   onOpen: () => _run(widget.onOpenPhoneSettings),
+                  oemBattery: widget.oemBattery,
+                  onOpenOemBattery: widget.oemBattery == null
+                      ? null
+                      : () => _run(widget.oemBattery!.onOpen),
                 ),
                 const SizedBox(height: 12),
                 _ReportCard(
@@ -222,6 +382,31 @@ class _SettingsSheetState extends State<SettingsSheet> {
                   onLogging: (on) => _set('debug', on),
                   onShare: () => _run(widget.onShareReport),
                 ),
+                if (widget.buildInfo case final info?) ...[
+                  const SizedBox(height: 12),
+                  _Card(
+                    children: [
+                      const _Label(Icons.commit_rounded, 'ENGINE BUILD'),
+                      const SizedBox(height: 6),
+                      SelectableText(
+                        '${info.version} (${info.commit})',
+                        style: const TextStyle(
+                          fontFamily: 'monospace',
+                          fontSize: 13,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.darkInk,
+                        ),
+                      ),
+                      if (info.commitMessage.isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        SelectableText(
+                          info.commitMessage,
+                          style: _hintStyle,
+                        ),
+                      ],
+                    ],
+                  ),
+                ],
               ],
             ),
           ),
@@ -238,7 +423,9 @@ class _SettingsSheetState extends State<SettingsSheet> {
 }
 
 class _Header extends StatelessWidget {
-  const _Header();
+  const _Header({this.onReset});
+
+  final VoidCallback? onReset;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -255,6 +442,23 @@ class _Header extends StatelessWidget {
             ),
           ),
         ),
+        if (onReset case final onReset?) ...[
+          TextButton(
+            onPressed: onReset,
+            style: TextButton.styleFrom(
+              foregroundColor: AppColors.darkInk,
+              backgroundColor: AppColors.tileFill,
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              shape: const StadiumBorder(),
+              textStyle: const TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            child: const Text('Reset'),
+          ),
+          const SizedBox(width: 8),
+        ],
         IconButton(
           onPressed: () => Navigator.pop(context),
           tooltip: 'Close',
@@ -430,13 +634,19 @@ class _Segments<T extends Object> extends StatelessWidget {
         child: SizedBox(
           height: 44,
           child: Center(
-            child: Text(
-              label,
-              maxLines: 1,
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w900,
-                color: on ? Colors.white : AppColors.darkInk,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w900,
+                    color: on ? Colors.white : AppColors.darkInk,
+                  ),
+                ),
               ),
             ),
           ),
@@ -451,11 +661,13 @@ class _CardButton extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.onPressed,
+    this.color = AppColors.electricBlue,
   });
 
   final IconData icon;
   final String label;
   final VoidCallback onPressed;
+  final Color color;
 
   @override
   Widget build(BuildContext context) => SizedBox(
@@ -466,8 +678,8 @@ class _CardButton extends StatelessWidget {
       icon: Icon(icon, size: 20),
       label: Text(label),
       style: OutlinedButton.styleFrom(
-        foregroundColor: AppColors.electricBlue,
-        side: const BorderSide(color: AppColors.electricBlue, width: 2),
+        foregroundColor: color,
+        side: BorderSide(color: color, width: 2),
         shape: const StadiumBorder(),
         textStyle: const TextStyle(
           fontSize: 14,
@@ -479,11 +691,63 @@ class _CardButton extends StatelessWidget {
   );
 }
 
+class _TrailDataCard extends StatelessWidget {
+  const _TrailDataCard({
+    required this.storedCount,
+    required this.onUploadNow,
+    required this.onClearLocations,
+  });
+
+  final int? storedCount;
+  final VoidCallback? onUploadNow;
+  final VoidCallback? onClearLocations;
+
+  @override
+  Widget build(BuildContext context) => _Card(
+    children: [
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 10,
+        children: [
+          const _Label(Icons.storage_rounded, 'TRAIL & DATA'),
+          if (storedCount case final count?)
+            Text(
+              count == 1
+                  ? '1 recorded point stored on this phone.'
+                  : '$count recorded points stored on this phone.',
+              style: _hintStyle,
+            ),
+          if (onUploadNow case final onUploadNow?)
+            _CardButton(
+              icon: Icons.cloud_upload_rounded,
+              label: 'UPLOAD NOW',
+              onPressed: onUploadNow,
+            ),
+          if (onClearLocations case final onClearLocations?)
+            _CardButton(
+              icon: Icons.delete_outline_rounded,
+              label: 'CLEAR STORED LOCATIONS',
+              color: AppColors.hotCoral,
+              onPressed: onClearLocations,
+            ),
+        ],
+      ),
+    ],
+  );
+}
+
 class _PermissionsCard extends StatefulWidget {
-  const _PermissionsCard({required this.permissions, required this.onOpen});
+  const _PermissionsCard({
+    required this.permissions,
+    required this.onOpen,
+    this.oemBattery,
+    this.onOpenOemBattery,
+  });
 
   final Future<List<PermissionState>> Function() permissions;
   final VoidCallback onOpen;
+  final OemBatteryGuide? oemBattery;
+  final VoidCallback? onOpenOemBattery;
 
   @override
   State<_PermissionsCard> createState() => _PermissionsCardState();
@@ -549,6 +813,15 @@ class _PermissionsCardState extends State<_PermissionsCard> {
             label: 'OPEN PHONE SETTINGS',
             onPressed: widget.onOpen,
           ),
+          if (widget.oemBattery case final oem?) ...[
+            if (oem.instructions.isNotEmpty)
+              Text(oem.instructions, style: _hintStyle),
+            _CardButton(
+              icon: Icons.battery_saver_rounded,
+              label: 'BATTERY & AUTOSTART',
+              onPressed: widget.onOpenOemBattery!,
+            ),
+          ],
         ],
       ),
     ],
@@ -562,32 +835,49 @@ class _SwitchRow extends StatelessWidget {
     required this.title,
     required this.value,
     required this.onChanged,
+    this.subtitle,
   });
 
   final String title;
+  final String? subtitle;
   final bool value;
   final ValueChanged<bool> onChanged;
 
   @override
   Widget build(BuildContext context) => MergeSemantics(
-    child: Row(
-      children: [
-        Expanded(
-          child: Text(
-            title,
-            style: const TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w800,
-              color: AppColors.darkInk,
+    child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => onChanged(!value),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.darkInk,
+                  ),
+                ),
+                if (subtitle case final subtitle?) ...[
+                  const SizedBox(height: 2),
+                  Text(subtitle, style: _hintStyle),
+                ],
+              ],
             ),
           ),
-        ),
-        Switch(
-          value: value,
-          onChanged: onChanged,
-          activeTrackColor: AppColors.okGreen,
-        ),
-      ],
+          const SizedBox(width: 8),
+          Switch(
+            value: value,
+            onChanged: onChanged,
+            activeTrackColor: AppColors.okGreen,
+          ),
+        ],
+      ),
     ),
   );
 }

@@ -120,4 +120,22 @@ void main() {
     ]);
     expect(currentTrip([]), isEmpty);
   });
+
+  testWidgets('map clear button invokes onClear when provided', (tester) async {
+    var cleared = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: MapButtons(
+            following: following,
+            onClear: () => cleared++,
+            onLocate: () {},
+            onSettings: () {},
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.byTooltip('Clear trail'));
+    expect(cleared, 1);
+  });
 }

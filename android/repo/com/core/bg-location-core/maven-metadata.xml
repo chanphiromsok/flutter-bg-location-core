@@ -3,11 +3,11 @@
   <groupId>com.core</groupId>
   <artifactId>bg-location-core</artifactId>
   <versioning>
-    <latest>1.5.4</latest>
-    <release>1.5.4</release>
+    <latest>1.5.5</latest>
+    <release>1.5.5</release>
     <versions>
-      <version>1.5.4</version>
+      <version>1.5.5</version>
     </versions>
-    <lastUpdated>20261224064302</lastUpdated>
+    <lastUpdated>20261226040831</lastUpdated>
   </versioning>
 </metadata>

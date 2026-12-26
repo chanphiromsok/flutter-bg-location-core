@@ -5,6 +5,8 @@
 /// system relaunch even before Flutter loads.
 library;
 
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import 'src/messages.g.dart';
@@ -13,12 +15,15 @@ export 'src/messages.g.dart'
     show
         ActivityChangeEvent,
         AuthorizationFailedEvent,
+        BackgroundPowerStatus,
         BgEvent,
+        EngineBuildInfo,
         ErrorEvent,
         LocationEvent,
         LocationServicesEvent,
         LocationRecord,
         NotificationActionEvent,
+        OemPowerGuidance,
         StateChangeEvent,
         StillFixEvent,
         SyncEvent;
@@ -53,7 +58,28 @@ enum EngineState {
 abstract final class BgEngine {
   static BgLocationHostApi _api = BgLocationHostApi();
   static Stream<BgEvent> Function() _events = streamEvents;
-  static Stream<BgEvent>? _shared;
+  static StreamSubscription<BgEvent>? _source;
+  static StreamController<BgEvent>? _shared;
+
+  static StreamController<BgEvent> _controller() {
+    final existing = _shared;
+    if (existing != null && !existing.isClosed) return existing;
+    late final StreamController<BgEvent> ctrl;
+    ctrl = StreamController<BgEvent>.broadcast(
+      onListen: () => _source = _events().listen(
+        ctrl.add,
+        onError: ctrl.addError,
+        onDone: ctrl.close,
+      ),
+      // With nobody listening, detach the native callback so background fixes never wake Dart.
+      onCancel: () {
+        _source?.cancel();
+        _source = null;
+      },
+    );
+    _shared = ctrl;
+    return ctrl;
+  }
 
   /// Replaces the native side with fakes in a test.
   @visibleForTesting
@@ -61,9 +87,11 @@ abstract final class BgEngine {
     required BgLocationHostApi api,
     required Stream<BgEvent> Function() events,
   }) {
+    _source?.cancel();
+    _source = null;
+    _shared = null;
     _api = api;
     _events = events;
-    _shared = null;
   }
 
   /// Same as [setConfig], and also fine without a [config]. You rarely need it: the engine starts with the app. On an iPhone that
@@ -134,9 +162,27 @@ abstract final class BgEngine {
   static Future<void> openBatteryOptimizationSettings() =>
       _api.openBatteryOptimizationSettings();
 
+  /// What the phone's battery settings allow this app to do in the background (Android).
+  /// Does not start the engine. Always unrestricted on iOS.
+  static Future<BackgroundPowerStatus> getBackgroundPowerStatus() =>
+      _api.getBackgroundPowerStatus();
+
+  /// Which battery switches the user should look for in this phone maker's settings (Android).
+  static Future<OemPowerGuidance> getOemPowerGuidance() =>
+      _api.getOemPowerGuidance();
+
+  /// Opens the phone maker's autostart or battery screen, or else the app's settings page
+  /// (Android). `false` when nothing could be opened (including on iOS).
+  static Future<bool> launchOemPowerSettings() => _api.launchOemPowerSettings();
+
+  /// Native engine version, git commit SHA, and commit subject stamped at build time.
+  static Future<EngineBuildInfo> getBuildInfo() => _api.getBuildInfo();
+
   /// Every event the engine reports, in order.
-  static Stream<BgEvent> get events =>
-      _shared ??= _events().asBroadcastStream();
+  ///
+  /// The native side is attached only while something listens: cancel your subscription when your
+  /// UI is hidden, and listen again when it returns.
+  static Stream<BgEvent> get events => _controller().stream;
 
   /// A fix was stored.
   static Stream<LocationRecord> get onLocation => events

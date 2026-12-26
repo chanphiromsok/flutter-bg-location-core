@@ -179,6 +179,67 @@ class ErrorEvent extends BgEvent {
   String message;
 }
 
+/// What the phone's battery settings allow this app to do in the background (Android).
+class BackgroundPowerStatus {
+  /// Creates a snapshot of the standard Android battery restrictions on this app.
+  BackgroundPowerStatus({
+    required this.ignoringBatteryOptimizations,
+    required this.backgroundRestricted,
+    required this.standbyBucket,
+    required this.standbyBucketRestricted,
+    required this.isUnrestricted,
+  });
+
+  /// Exempt from Doze ("Don't optimize" / "Unrestricted").
+  bool ignoringBatteryOptimizations;
+
+  /// Battery use is set to "Restricted". Android 9+; `false` before.
+  bool backgroundRestricted;
+
+  /// `UsageStatsManager.STANDBY_BUCKET_...`, or -1 when unknown.
+  int standbyBucket;
+
+  /// Android put the app into the restricted standby bucket. Android 11+.
+  bool standbyBucketRestricted;
+
+  /// Nothing in the standard Android settings holds the app back.
+  bool isUnrestricted;
+}
+
+/// Where the user finds the battery switches of this phone maker.
+class OemPowerGuidance {
+  /// Creates manufacturer-specific battery-exemption instructions.
+  OemPowerGuidance({
+    required this.manufacturerGroup,
+    required this.instructions,
+  });
+
+  /// The phone maker family, such as `xiaomi` or `generic`.
+  String manufacturerGroup;
+
+  /// What the user should switch on, in English.
+  String instructions;
+}
+
+/// Version and git commit baked into the native engine at build time.
+class EngineBuildInfo {
+  /// Creates native engine build metadata.
+  EngineBuildInfo({
+    required this.version,
+    required this.commit,
+    required this.commitMessage,
+  });
+
+  /// Library release version (e.g. `1.5.5`).
+  String version;
+
+  /// Short git commit SHA (e.g. `615e3af`), or `unknown`.
+  String commit;
+
+  /// Git commit subject line, or empty when unavailable.
+  String commitMessage;
+}
+
 /// The commands Dart can send to the native engine.
 @HostApi()
 abstract class BgLocationHostApi {
@@ -233,6 +294,18 @@ abstract class BgLocationHostApi {
 
   /// Opens the system screen where the user can exempt the app from battery optimisation.
   void openBatteryOptimizationSettings();
+
+  /// The battery restrictions on this app. Does not start the engine.
+  BackgroundPowerStatus getBackgroundPowerStatus();
+
+  /// The battery settings instructions for this phone maker.
+  OemPowerGuidance getOemPowerGuidance();
+
+  /// Opens the phone maker's autostart or battery screen, or else App Info. False when nothing opened.
+  bool launchOemPowerSettings();
+
+  /// Native engine version and git commit stamped at build time. Does not start the engine.
+  EngineBuildInfo getBuildInfo();
 }
 
 /// The stream of events the native engine sends to Dart.

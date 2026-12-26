@@ -3,23 +3,34 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_theme.dart';
 
-/// Settings and "my location", above the dock on the right.
+/// Clear, settings, and "my location", above the dock on the right.
 class MapButtons extends StatelessWidget {
   const MapButtons({
     required this.following,
     required this.onLocate,
     required this.onSettings,
+    this.onClear,
     super.key,
   });
 
   final ValueListenable<bool> following;
   final VoidCallback onLocate;
   final VoidCallback onSettings;
+  final VoidCallback? onClear;
 
   @override
   Widget build(BuildContext context) => Column(
     mainAxisSize: MainAxisSize.min,
     children: [
+      if (onClear case final onClear?) ...[
+        _RoundButton(
+          icon: Icons.delete_outline_rounded,
+          color: AppColors.hotCoral,
+          tooltip: 'Clear trail',
+          onTap: onClear,
+        ),
+        const SizedBox(height: 10),
+      ],
       _RoundButton(
         icon: Icons.tune_rounded,
         color: AppColors.darkInk,

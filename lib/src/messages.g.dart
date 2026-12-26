@@ -10,9 +10,9 @@ import 'package:flutter/services.dart';
 import 'package:meta/meta.dart' show immutable, protected, visibleForTesting;
 
 Object? _extractReplyValueOrThrow(
-  List<Object?>? replyList,
-  String channelName, {
-  required bool isNullValid,
+    List<Object?>? replyList,
+    String channelName, {
+    required bool isNullValid,
 }) {
   if (replyList == null) {
     throw PlatformException(
@@ -46,9 +46,8 @@ bool _deepEquals(Object? a, Object? b) {
   }
   if (a is List && b is List) {
     return a.length == b.length &&
-        a.indexed.every(
-          ((int, dynamic) item) => _deepEquals(item.$2, b[item.$1]),
-        );
+        a.indexed
+            .every(((int, dynamic) item) => _deepEquals(item.$2, b[item.$1]));
   }
   if (a is Map && b is Map) {
     if (a.length != b.length) {
@@ -96,6 +95,7 @@ int _deepHash(Object? value) {
   }
   return value.hashCode;
 }
+
 
 /// One stored or live location fix.
 class LocationRecord {
@@ -173,8 +173,7 @@ class LocationRecord {
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static LocationRecord decode(Object result) {
     result as List<Object?>;
@@ -204,19 +203,7 @@ class LocationRecord {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(uuid, other.uuid) &&
-        _deepEquals(latitude, other.latitude) &&
-        _deepEquals(longitude, other.longitude) &&
-        _deepEquals(accuracy, other.accuracy) &&
-        _deepEquals(speed, other.speed) &&
-        _deepEquals(bearing, other.bearing) &&
-        _deepEquals(altitude, other.altitude) &&
-        _deepEquals(timestamp, other.timestamp) &&
-        _deepEquals(isMock, other.isMock) &&
-        _deepEquals(batteryLevel, other.batteryLevel) &&
-        _deepEquals(batteryCharging, other.batteryCharging) &&
-        _deepEquals(motionState, other.motionState) &&
-        _deepEquals(odometer, other.odometer);
+    return _deepEquals(uuid, other.uuid) && _deepEquals(latitude, other.latitude) && _deepEquals(longitude, other.longitude) && _deepEquals(accuracy, other.accuracy) && _deepEquals(speed, other.speed) && _deepEquals(bearing, other.bearing) && _deepEquals(altitude, other.altitude) && _deepEquals(timestamp, other.timestamp) && _deepEquals(isMock, other.isMock) && _deepEquals(batteryLevel, other.batteryLevel) && _deepEquals(batteryCharging, other.batteryCharging) && _deepEquals(motionState, other.motionState) && _deepEquals(odometer, other.odometer);
   }
 
   @override
@@ -230,26 +217,32 @@ class LocationRecord {
 }
 
 /// Everything the engine reports. One subclass per BgEngine callback.
-sealed class BgEvent {}
+sealed class BgEvent {
+}
 
 /// A fix was stored (`onLocation`).
 class LocationEvent extends BgEvent {
-  LocationEvent({required this.record});
+  LocationEvent({
+    required this.record,
+  });
 
   /// The stored fix.
   LocationRecord record;
 
   List<Object?> _toList() {
-    return <Object?>[record];
+    return <Object?>[
+      record,
+    ];
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static LocationEvent decode(Object result) {
     result as List<Object?>;
-    return LocationEvent(record: result[0]! as LocationRecord);
+    return LocationEvent(
+      record: result[0]! as LocationRecord,
+    );
   }
 
   @override
@@ -276,22 +269,27 @@ class LocationEvent extends BgEvent {
 
 /// A fix inside the stationary radius: not stored (`onStillFix`).
 class StillFixEvent extends BgEvent {
-  StillFixEvent({required this.record});
+  StillFixEvent({
+    required this.record,
+  });
 
   /// The fix seen while parked (not stored).
   LocationRecord record;
 
   List<Object?> _toList() {
-    return <Object?>[record];
+    return <Object?>[
+      record,
+    ];
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static StillFixEvent decode(Object result) {
     result as List<Object?>;
-    return StillFixEvent(record: result[0]! as LocationRecord);
+    return StillFixEvent(
+      record: result[0]! as LocationRecord,
+    );
   }
 
   @override
@@ -318,22 +316,27 @@ class StillFixEvent extends BgEvent {
 
 /// DISABLED, STATIONARY or MOVING (`onStateChange`).
 class StateChangeEvent extends BgEvent {
-  StateChangeEvent({required this.state});
+  StateChangeEvent({
+    required this.state,
+  });
 
   /// The new state name: `DISABLED`, `STATIONARY` or `MOVING`.
   String state;
 
   List<Object?> _toList() {
-    return <Object?>[state];
+    return <Object?>[
+      state,
+    ];
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static StateChangeEvent decode(Object result) {
     result as List<Object?>;
-    return StateChangeEvent(state: result[0]! as String);
+    return StateChangeEvent(
+      state: result[0]! as String,
+    );
   }
 
   @override
@@ -360,22 +363,27 @@ class StateChangeEvent extends BgEvent {
 
 /// The detected activity changed (`onActivityChange`).
 class ActivityChangeEvent extends BgEvent {
-  ActivityChangeEvent({required this.activity});
+  ActivityChangeEvent({
+    required this.activity,
+  });
 
   /// The detected activity, such as `STILL`, `ON_FOOT` or `IN_VEHICLE`.
   String activity;
 
   List<Object?> _toList() {
-    return <Object?>[activity];
+    return <Object?>[
+      activity,
+    ];
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static ActivityChangeEvent decode(Object result) {
     result as List<Object?>;
-    return ActivityChangeEvent(activity: result[0]! as String);
+    return ActivityChangeEvent(
+      activity: result[0]! as String,
+    );
   }
 
   @override
@@ -422,12 +430,16 @@ class SyncEvent extends BgEvent {
   String? body;
 
   List<Object?> _toList() {
-    return <Object?>[status, retryable, count, body];
+    return <Object?>[
+      status,
+      retryable,
+      count,
+      body,
+    ];
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static SyncEvent decode(Object result) {
     result as List<Object?>;
@@ -448,10 +460,7 @@ class SyncEvent extends BgEvent {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(status, other.status) &&
-        _deepEquals(retryable, other.retryable) &&
-        _deepEquals(count, other.count) &&
-        _deepEquals(body, other.body);
+    return _deepEquals(status, other.status) && _deepEquals(retryable, other.retryable) && _deepEquals(count, other.count) && _deepEquals(body, other.body);
   }
 
   @override
@@ -466,29 +475,33 @@ class SyncEvent extends BgEvent {
 
 /// The server rejected the tokens (`onAuthorizationFailed`).
 class AuthorizationFailedEvent extends BgEvent {
-  AuthorizationFailedEvent({required this.status});
+  AuthorizationFailedEvent({
+    required this.status,
+  });
 
   /// The HTTP status the server answered with.
   int status;
 
   List<Object?> _toList() {
-    return <Object?>[status];
+    return <Object?>[
+      status,
+    ];
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static AuthorizationFailedEvent decode(Object result) {
     result as List<Object?>;
-    return AuthorizationFailedEvent(status: result[0]! as int);
+    return AuthorizationFailedEvent(
+      status: result[0]! as int,
+    );
   }
 
   @override
   // ignore: avoid_equals_and_hash_code_on_mutable_classes
   bool operator ==(Object other) {
-    if (other is! AuthorizationFailedEvent ||
-        other.runtimeType != runtimeType) {
+    if (other is! AuthorizationFailedEvent || other.runtimeType != runtimeType) {
       return false;
     }
     if (identical(this, other)) {
@@ -510,22 +523,27 @@ class AuthorizationFailedEvent extends BgEvent {
 /// The phone's Location switch was turned off or on (`onLocationServicesChanged`).
 /// While it is off no fixes arrive. Also reported once when tracking starts.
 class LocationServicesEvent extends BgEvent {
-  LocationServicesEvent({required this.enabled});
+  LocationServicesEvent({
+    required this.enabled,
+  });
 
   /// Whether the phone's Location switch is now on.
   bool enabled;
 
   List<Object?> _toList() {
-    return <Object?>[enabled];
+    return <Object?>[
+      enabled,
+    ];
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static LocationServicesEvent decode(Object result) {
     result as List<Object?>;
-    return LocationServicesEvent(enabled: result[0]! as bool);
+    return LocationServicesEvent(
+      enabled: result[0]! as bool,
+    );
   }
 
   @override
@@ -552,22 +570,27 @@ class LocationServicesEvent extends BgEvent {
 
 /// The user pressed a button of the custom notification layout (`onNotificationAction`).
 class NotificationActionEvent extends BgEvent {
-  NotificationActionEvent({required this.action});
+  NotificationActionEvent({
+    required this.action,
+  });
 
   /// The button's view id, as listed in `notification.actions`.
   String action;
 
   List<Object?> _toList() {
-    return <Object?>[action];
+    return <Object?>[
+      action,
+    ];
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static NotificationActionEvent decode(Object result) {
     result as List<Object?>;
-    return NotificationActionEvent(action: result[0]! as String);
+    return NotificationActionEvent(
+      action: result[0]! as String,
+    );
   }
 
   @override
@@ -594,7 +617,10 @@ class NotificationActionEvent extends BgEvent {
 
 /// Something failed inside the engine (`onError`).
 class ErrorEvent extends BgEvent {
-  ErrorEvent({required this.component, required this.message});
+  ErrorEvent({
+    required this.component,
+    required this.message,
+  });
 
   /// The engine part that failed.
   String component;
@@ -603,12 +629,14 @@ class ErrorEvent extends BgEvent {
   String message;
 
   List<Object?> _toList() {
-    return <Object?>[component, message];
+    return <Object?>[
+      component,
+      message,
+    ];
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static ErrorEvent decode(Object result) {
     result as List<Object?>;
@@ -627,8 +655,7 @@ class ErrorEvent extends BgEvent {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(component, other.component) &&
-        _deepEquals(message, other.message);
+    return _deepEquals(component, other.component) && _deepEquals(message, other.message);
   }
 
   @override
@@ -641,6 +668,190 @@ class ErrorEvent extends BgEvent {
   }
 }
 
+/// What the phone's battery settings allow this app to do in the background (Android).
+class BackgroundPowerStatus {
+  BackgroundPowerStatus({
+    required this.ignoringBatteryOptimizations,
+    required this.backgroundRestricted,
+    required this.standbyBucket,
+    required this.standbyBucketRestricted,
+    required this.isUnrestricted,
+  });
+
+  /// Exempt from Doze ("Don't optimize" / "Unrestricted").
+  bool ignoringBatteryOptimizations;
+
+  /// Battery use is set to "Restricted". Android 9+; `false` before.
+  bool backgroundRestricted;
+
+  /// `UsageStatsManager.STANDBY_BUCKET_...`, or -1 when unknown.
+  int standbyBucket;
+
+  /// Android put the app into the restricted standby bucket. Android 11+.
+  bool standbyBucketRestricted;
+
+  /// Nothing in the standard Android settings holds the app back.
+  bool isUnrestricted;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      ignoringBatteryOptimizations,
+      backgroundRestricted,
+      standbyBucket,
+      standbyBucketRestricted,
+      isUnrestricted,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static BackgroundPowerStatus decode(Object result) {
+    result as List<Object?>;
+    return BackgroundPowerStatus(
+      ignoringBatteryOptimizations: result[0]! as bool,
+      backgroundRestricted: result[1]! as bool,
+      standbyBucket: result[2]! as int,
+      standbyBucketRestricted: result[3]! as bool,
+      isUnrestricted: result[4]! as bool,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! BackgroundPowerStatus || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(ignoringBatteryOptimizations, other.ignoringBatteryOptimizations) && _deepEquals(backgroundRestricted, other.backgroundRestricted) && _deepEquals(standbyBucket, other.standbyBucket) && _deepEquals(standbyBucketRestricted, other.standbyBucketRestricted) && _deepEquals(isUnrestricted, other.isUnrestricted);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'BackgroundPowerStatus(ignoringBatteryOptimizations: $ignoringBatteryOptimizations, backgroundRestricted: $backgroundRestricted, standbyBucket: $standbyBucket, standbyBucketRestricted: $standbyBucketRestricted, isUnrestricted: $isUnrestricted)';
+  }
+}
+
+/// Where the user finds the battery switches of this phone maker.
+class OemPowerGuidance {
+  OemPowerGuidance({
+    required this.manufacturerGroup,
+    required this.instructions,
+  });
+
+  /// The phone maker family, such as `xiaomi` or `generic`.
+  String manufacturerGroup;
+
+  /// What the user should switch on, in English.
+  String instructions;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      manufacturerGroup,
+      instructions,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static OemPowerGuidance decode(Object result) {
+    result as List<Object?>;
+    return OemPowerGuidance(
+      manufacturerGroup: result[0]! as String,
+      instructions: result[1]! as String,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! OemPowerGuidance || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(manufacturerGroup, other.manufacturerGroup) && _deepEquals(instructions, other.instructions);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'OemPowerGuidance(manufacturerGroup: $manufacturerGroup, instructions: $instructions)';
+  }
+}
+
+/// Version and git commit baked into the native engine at build time.
+class EngineBuildInfo {
+  EngineBuildInfo({
+    required this.version,
+    required this.commit,
+    required this.commitMessage,
+  });
+
+  /// Library release version (e.g. `1.5.5`).
+  String version;
+
+  /// Short git commit SHA (e.g. `615e3af`), or `unknown`.
+  String commit;
+
+  /// Git commit subject line, or empty when unavailable.
+  String commitMessage;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      version,
+      commit,
+      commitMessage,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static EngineBuildInfo decode(Object result) {
+    result as List<Object?>;
+    return EngineBuildInfo(
+      version: result[0]! as String,
+      commit: result[1]! as String,
+      commitMessage: result[2]! as String,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! EngineBuildInfo || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(version, other.version) && _deepEquals(commit, other.commit) && _deepEquals(commitMessage, other.commitMessage);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'EngineBuildInfo(version: $version, commit: $commit, commitMessage: $commitMessage)';
+  }
+}
+
+
 class _PigeonCodec extends StandardMessageCodec {
   const _PigeonCodec();
   @override
@@ -648,35 +859,44 @@ class _PigeonCodec extends StandardMessageCodec {
     if (value is int) {
       buffer.putUint8(4);
       buffer.putInt64(value);
-    } else if (value is LocationRecord) {
+    }    else if (value is LocationRecord) {
       buffer.putUint8(129);
       writeValue(buffer, value.encode());
-    } else if (value is LocationEvent) {
+    }    else if (value is LocationEvent) {
       buffer.putUint8(130);
       writeValue(buffer, value.encode());
-    } else if (value is StillFixEvent) {
+    }    else if (value is StillFixEvent) {
       buffer.putUint8(131);
       writeValue(buffer, value.encode());
-    } else if (value is StateChangeEvent) {
+    }    else if (value is StateChangeEvent) {
       buffer.putUint8(132);
       writeValue(buffer, value.encode());
-    } else if (value is ActivityChangeEvent) {
+    }    else if (value is ActivityChangeEvent) {
       buffer.putUint8(133);
       writeValue(buffer, value.encode());
-    } else if (value is SyncEvent) {
+    }    else if (value is SyncEvent) {
       buffer.putUint8(134);
       writeValue(buffer, value.encode());
-    } else if (value is AuthorizationFailedEvent) {
+    }    else if (value is AuthorizationFailedEvent) {
       buffer.putUint8(135);
       writeValue(buffer, value.encode());
-    } else if (value is LocationServicesEvent) {
+    }    else if (value is LocationServicesEvent) {
       buffer.putUint8(136);
       writeValue(buffer, value.encode());
-    } else if (value is NotificationActionEvent) {
+    }    else if (value is NotificationActionEvent) {
       buffer.putUint8(137);
       writeValue(buffer, value.encode());
-    } else if (value is ErrorEvent) {
+    }    else if (value is ErrorEvent) {
       buffer.putUint8(138);
+      writeValue(buffer, value.encode());
+    }    else if (value is BackgroundPowerStatus) {
+      buffer.putUint8(139);
+      writeValue(buffer, value.encode());
+    }    else if (value is OemPowerGuidance) {
+      buffer.putUint8(140);
+      writeValue(buffer, value.encode());
+    }    else if (value is EngineBuildInfo) {
+      buffer.putUint8(141);
       writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
@@ -706,15 +926,19 @@ class _PigeonCodec extends StandardMessageCodec {
         return NotificationActionEvent.decode(readValue(buffer)!);
       case 138:
         return ErrorEvent.decode(readValue(buffer)!);
+      case 139:
+        return BackgroundPowerStatus.decode(readValue(buffer)!);
+      case 140:
+        return OemPowerGuidance.decode(readValue(buffer)!);
+      case 141:
+        return EngineBuildInfo.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
     }
   }
 }
 
-const StandardMethodCodec pigeonMethodCodec = StandardMethodCodec(
-  _PigeonCodec(),
-);
+const StandardMethodCodec pigeonMethodCodec = StandardMethodCodec(_PigeonCodec());
 
 /// The commands Dart can send to the native engine.
 class BgLocationHostApi {
@@ -722,43 +946,40 @@ class BgLocationHostApi {
   /// available for dependency injection. If it is left null, the default
   /// BinaryMessenger will be used which routes to the host platform.
   BgLocationHostApi({
-    BinaryMessenger? binaryMessenger,
-    String messageChannelSuffix = '',
-  }) : pigeonVar_binaryMessenger = binaryMessenger,
-       pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty
-           ? '.$messageChannelSuffix'
-           : '';
+      BinaryMessenger? binaryMessenger, 
+      String messageChannelSuffix = '', 
+      })
+      : pigeonVar_binaryMessenger = binaryMessenger,
+        pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
 
   final BinaryMessenger? pigeonVar_binaryMessenger;
   static const MessageCodec<Object?> pigeonChannelCodec = _PigeonCodec();
 
   final String pigeonVar_messageChannelSuffix;
 
+
   /// Initialises the engine (safe to call again). A non-empty [config] is merged into the
   /// saved one; unknown keys or wrong types throw and change nothing.
   Future<void> configure(Map<String, Object?>? config) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.bg_location_core.BgLocationHostApi.configure$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.bg_location_core.BgLocationHostApi.configure$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[config],
-    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[config]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: true,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
   }
 
   /// Starts tracking. The app must hold the location permissions first.
   Future<void> start() async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.bg_location_core.BgLocationHostApi.start$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.bg_location_core.BgLocationHostApi.start$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -767,16 +988,16 @@ class BgLocationHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: true,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
   }
 
   /// Stops tracking.
   Future<void> stop() async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.bg_location_core.BgLocationHostApi.stop$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.bg_location_core.BgLocationHostApi.stop$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -785,16 +1006,16 @@ class BgLocationHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: true,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
   }
 
   /// Whether tracking is switched on.
   Future<bool> isEnabled() async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.bg_location_core.BgLocationHostApi.isEnabled$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.bg_location_core.BgLocationHostApi.isEnabled$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -803,17 +1024,17 @@ class BgLocationHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as bool;
   }
 
   /// DISABLED, STATIONARY or MOVING.
   Future<String> getState() async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.bg_location_core.BgLocationHostApi.getState$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.bg_location_core.BgLocationHostApi.getState$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -822,37 +1043,35 @@ class BgLocationHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as String;
   }
 
   /// Merges a partial update; a null value resets that key to its default.
   Future<void> setConfig(Map<String, Object?> partial) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.bg_location_core.BgLocationHostApi.setConfig$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.bg_location_core.BgLocationHostApi.setConfig$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[partial],
-    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[partial]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: true,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
   }
 
   /// The full config in effect.
   Future<Map<String, Object?>> getConfig() async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.bg_location_core.BgLocationHostApi.getConfig$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.bg_location_core.BgLocationHostApi.getConfig$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -861,38 +1080,35 @@ class BgLocationHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
-    return (pigeonVar_replyValue! as Map<Object?, Object?>)
-        .cast<String, Object?>();
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return (pigeonVar_replyValue! as Map<Object?, Object?>).cast<String, Object?>();
   }
 
   /// Sets the tokens used to upload (and refresh).
   Future<void> setAuthTokens(String? accessToken, String? refreshToken) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.bg_location_core.BgLocationHostApi.setAuthTokens$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.bg_location_core.BgLocationHostApi.setAuthTokens$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[accessToken, refreshToken],
-    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[accessToken, refreshToken]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: true,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
   }
 
   /// Uploads stored locations now.
   Future<void> sync() async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.bg_location_core.BgLocationHostApi.sync$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.bg_location_core.BgLocationHostApi.sync$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -901,37 +1117,35 @@ class BgLocationHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: true,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
   }
 
   /// Stored locations, newest first, in pages of [limit] from [offset].
   Future<List<LocationRecord>> getLocations(int limit, int offset) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.bg_location_core.BgLocationHostApi.getLocations$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.bg_location_core.BgLocationHostApi.getLocations$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[limit, offset],
-    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[limit, offset]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return (pigeonVar_replyValue! as List<Object?>).cast<LocationRecord>();
   }
 
   /// How many locations are stored.
   Future<int> getCount() async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.bg_location_core.BgLocationHostApi.getCount$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.bg_location_core.BgLocationHostApi.getCount$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -940,17 +1154,17 @@ class BgLocationHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as int;
   }
 
   /// Deletes all stored locations and returns how many were removed.
   Future<int> destroyLocations() async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.bg_location_core.BgLocationHostApi.destroyLocations$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.bg_location_core.BgLocationHostApi.destroyLocations$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -959,17 +1173,17 @@ class BgLocationHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as int;
   }
 
   /// Metres travelled since the last reset.
   Future<double> getOdometer() async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.bg_location_core.BgLocationHostApi.getOdometer$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.bg_location_core.BgLocationHostApi.getOdometer$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -978,17 +1192,17 @@ class BgLocationHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as double;
   }
 
   /// Resets the odometer to zero.
   Future<void> resetOdometer() async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.bg_location_core.BgLocationHostApi.resetOdometer$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.bg_location_core.BgLocationHostApi.resetOdometer$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -997,36 +1211,34 @@ class BgLocationHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: true,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
   }
 
   /// Tell the engine whether the app is in the foreground (also tracked natively).
   Future<void> setForeground(bool isForeground) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.bg_location_core.BgLocationHostApi.setForeground$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.bg_location_core.BgLocationHostApi.setForeground$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[isForeground],
-    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[isForeground]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: true,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
   }
 
   /// Whether the app is exempt from battery optimisation (true = tracking is not throttled).
   Future<bool> isIgnoringBatteryOptimizations() async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.bg_location_core.BgLocationHostApi.isIgnoringBatteryOptimizations$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.bg_location_core.BgLocationHostApi.isIgnoringBatteryOptimizations$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -1035,17 +1247,17 @@ class BgLocationHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as bool;
   }
 
   /// Opens the system screen where the user can exempt the app from battery optimisation.
   Future<void> openBatteryOptimizationSettings() async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.bg_location_core.BgLocationHostApi.openBatteryOptimizationSettings$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.bg_location_core.BgLocationHostApi.openBatteryOptimizationSettings$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -1054,10 +1266,87 @@ class BgLocationHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
-      pigeonVar_replyList,
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+  }
+
+  /// The battery restrictions on this app. Does not start the engine.
+  Future<BackgroundPowerStatus> getBackgroundPowerStatus() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.bg_location_core.BgLocationHostApi.getBackgroundPowerStatus$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
-      isNullValid: true,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
     );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as BackgroundPowerStatus;
+  }
+
+  /// The battery settings instructions for this phone maker.
+  Future<OemPowerGuidance> getOemPowerGuidance() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.bg_location_core.BgLocationHostApi.getOemPowerGuidance$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as OemPowerGuidance;
+  }
+
+  /// Opens the phone maker's autostart or battery screen, or else App Info. False when nothing opened.
+  Future<bool> launchOemPowerSettings() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.bg_location_core.BgLocationHostApi.launchOemPowerSettings$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as bool;
+  }
+
+  /// Native engine version and git commit stamped at build time. Does not start the engine.
+  Future<EngineBuildInfo> getBuildInfo() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.bg_location_core.BgLocationHostApi.getBuildInfo$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as EngineBuildInfo;
   }
 }
 
@@ -1070,15 +1359,14 @@ class BgLocationHostApi {
 /// not be called multiple times for the same `instanceName`. To deliver
 /// events to multiple listeners, call this method once and listen to the
 /// returned broadcast stream multiple times instead.
-Stream<BgEvent> streamEvents({String instanceName = ''}) {
+Stream<BgEvent> streamEvents( {String instanceName = ''}) {
   if (instanceName.isNotEmpty) {
     instanceName = '.$instanceName';
   }
-  final EventChannel streamEventsChannel = EventChannel(
-    'dev.flutter.pigeon.bg_location_core.BgLocationEvents.streamEvents$instanceName',
-    pigeonMethodCodec,
-  );
+  final EventChannel streamEventsChannel =
+      EventChannel('dev.flutter.pigeon.bg_location_core.BgLocationEvents.streamEvents$instanceName', pigeonMethodCodec);
   return streamEventsChannel.receiveBroadcastStream().map((dynamic event) {
     return event as BgEvent;
   });
 }
+    

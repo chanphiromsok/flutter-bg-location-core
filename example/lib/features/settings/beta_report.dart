@@ -8,13 +8,16 @@ import 'package:path_provider/path_provider.dart';
 /// Writes the engine's log as a file that is safe to post in public, and returns it. Null when there is no log yet.
 ///
 /// The raw files must never be posted: `audit.log` holds every position, and `outbox.db` holds positions and login tokens.
-Future<File?> writeBetaReport(Map<String, Object?> config) async {
+Future<File?> writeBetaReport(
+  Map<String, Object?> config, {
+  String? buildInfo,
+}) async {
   final support = (await getApplicationSupportDirectory()).path;
   final folder = Platform.isIOS ? '$support/com.core.bglocation' : support;
   final target = File(
     '${(await getTemporaryDirectory()).path}/bg_location_report.txt',
   );
-  final header = reportHeader(config);
+  final header = reportHeader(config, buildInfo: buildInfo);
   // Up to 10 MB of log, so not on the UI thread.
   final written = await Isolate.run(() async {
     final lines = <String>[];
@@ -39,7 +42,7 @@ Future<File?> writeBetaReport(Map<String, Object?> config) async {
 }
 
 /// Settings that say nothing about the person or their server.
-String reportHeader(Map<String, Object?> config) {
+String reportHeader(Map<String, Object?> config, {String? buildInfo}) {
   const safe = [
     'desiredAccuracy',
     'locationUpdateIntervalMs',
@@ -57,6 +60,7 @@ String reportHeader(Map<String, Object?> config) {
   ];
   return [
     'bg_location_core beta report (${Platform.operatingSystem})',
+    if (buildInfo != null && buildInfo.isNotEmpty) 'build=$buildInfo',
     'No locations, addresses or tokens. moved_m = metres since the point before.',
     for (final key in safe) '$key=${config[key]}',
     'uploads=${(config['url'] as String? ?? '').isNotEmpty}',
@@ -119,6 +123,7 @@ const _safeDetails = {
   'availMB', 'available', 'batch', 'batt', 'bg', 'bgRefresh', 'blocked', //
   'chg',
   'coldBg',
+  'commit',
   'component',
   'conn',
   'count',

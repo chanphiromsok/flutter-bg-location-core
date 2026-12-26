@@ -2,6 +2,10 @@
     <!-- For the "Activity recognition" setting. The plugin does not declare it, because most apps do not need it. -->
     <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
     <uses-permission android:name="com.google.android.gms.permission.ACTIVITY_RECOGNITION" />
+    <!-- For field tests only. The plugin does not declare these two, because Google Play allows them for few kinds of apps:
+         leave them out of your own app unless it is one of those. Everything else comes from the plugin's manifest. -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <application
         android:label="bg_location_example"
         android:name="${applicationName}"

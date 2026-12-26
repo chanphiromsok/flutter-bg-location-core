@@ -9,7 +9,7 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>com.core</groupId>
   <artifactId>bg-location-core</artifactId>
-  <version>1.5.4</version>
+  <version>1.5.5</version>
   <packaging>aar</packaging>
   <dependencies>
     <dependency>

@@ -29,7 +29,7 @@ While it is actively tracking, the engine runs an Android **foreground service o
 
 ## Battery optimisation
 
-On many phones the system throttles background work. Check `isIgnoringBatteryOptimizations()` and, if it is `false`, explain why and call `openBatteryOptimizationSettings()`. It opens the system list, where the user sets the app to "Don't optimize".
+On many phones the system throttles background work—and Android's **Restricted** battery toggle or Restricted App Standby Bucket can still block tracking even when `isIgnoringBatteryOptimizations()` returns `true`. Check `BgEngine.getBackgroundPowerStatus()` (`status.isUnrestricted`), show `BgEngine.getOemPowerGuidance().instructions`, and call `BgEngine.launchOemPowerSettings()` to open the phone maker's AutoStart/battery screen (falling back safely to App Info). The older `isIgnoringBatteryOptimizations()` and `openBatteryOptimizationSettings()` helpers remain available.
 
 ## Release builds
 

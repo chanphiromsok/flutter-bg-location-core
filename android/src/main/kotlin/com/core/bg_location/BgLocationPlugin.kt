@@ -12,6 +12,7 @@ import com.core.bglocation.config.Config
 import com.core.bglocation.model.EngineState
 import com.core.bglocation.model.MotionState
 import com.core.bglocation.model.SyncResult
+import com.core.bglocation.power.BackgroundPower
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import com.core.bglocation.model.LocationRecord as EngineRecord
 
@@ -139,7 +140,30 @@ class BgLocationPlugin :
 
     override fun setForeground(isForeground: Boolean) = engine().setForeground(isForeground)
 
-    override fun isIgnoringBatteryOptimizations(): Boolean = engine().isIgnoringBatteryOptimizations()
+    // The battery checks go to [BackgroundPower], which works without starting the engine.
+
+    override fun isIgnoringBatteryOptimizations(): Boolean = BackgroundPower.isIgnoringBatteryOptimizations(context)
+
+    override fun getBackgroundPowerStatus(): BackgroundPowerStatus = BackgroundPower.status(context).let {
+        BackgroundPowerStatus(
+            ignoringBatteryOptimizations = it.ignoringBatteryOptimizations,
+            backgroundRestricted = it.backgroundRestricted,
+            standbyBucket = it.standbyBucket.toLong(),
+            standbyBucketRestricted = it.standbyBucketRestricted,
+            isUnrestricted = it.isUnrestricted,
+        )
+    }
+
+    override fun getOemPowerGuidance(): OemPowerGuidance =
+        BackgroundPower.guidance().let { OemPowerGuidance(it.manufacturerGroup, it.instructions) }
+
+    override fun launchOemPowerSettings(): Boolean = BackgroundPower.launchOemSettings(context)
+
+    override fun getBuildInfo(): EngineBuildInfo = EngineBuildInfo(
+        version = BgEngine.buildVersion(),
+        commit = BgEngine.buildCommit(),
+        commitMessage = BgEngine.buildCommitMessage(),
+    )
 
     /**
      * Opens the system battery-optimisation list. The direct "allow" prompt needs the Play-restricted

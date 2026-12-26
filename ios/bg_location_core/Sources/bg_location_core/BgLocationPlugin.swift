@@ -98,6 +98,35 @@ extension BgLocationPlugin: BgLocationHostApi {
   func isIgnoringBatteryOptimizations() throws -> Bool { true }
 
   func openBatteryOptimizationSettings() throws {}
+
+  func getBackgroundPowerStatus() throws -> BackgroundPowerStatus {
+    BackgroundPowerStatus(
+      ignoringBatteryOptimizations: true,
+      backgroundRestricted: false,
+      standbyBucket: -1,
+      standbyBucketRestricted: false,
+      isUnrestricted: true
+    )
+  }
+
+  func getOemPowerGuidance() throws -> OemPowerGuidance {
+    OemPowerGuidance(manufacturerGroup: "apple", instructions: "")
+  }
+
+  func launchOemPowerSettings() throws -> Bool { false }
+
+  func getBuildInfo() throws -> EngineBuildInfo {
+    let fwBundle = Bundle(for: BGLEngine.self)
+    let version = (fwBundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String)
+      ?? BGLEngine.coreVersion
+    let commit = (fwBundle.object(forInfoDictionaryKey: "BGLGitCommit") as? String)
+      ?? (Bundle.main.object(forInfoDictionaryKey: "BGLGitCommit") as? String)
+      ?? "unknown"
+    let commitMessage = (fwBundle.object(forInfoDictionaryKey: "BGLGitCommitMessage") as? String)
+      ?? (Bundle.main.object(forInfoDictionaryKey: "BGLGitCommitMessage") as? String)
+      ?? ""
+    return EngineBuildInfo(version: version, commit: commit, commitMessage: commitMessage)
+  }
 }
 
 /// Conversions between the engine's dictionaries and the types that cross the Flutter channel.

@@ -699,6 +699,167 @@ data class ErrorEvent (
     return "ErrorEvent(component=$component, message=$message)"
   }
 }
+
+/**
+ * What the phone's battery settings allow this app to do in the background (Android).
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class BackgroundPowerStatus (
+  /** Exempt from Doze ("Don't optimize" / "Unrestricted"). */
+  val ignoringBatteryOptimizations: Boolean,
+  /** Battery use is set to "Restricted". Android 9+; `false` before. */
+  val backgroundRestricted: Boolean,
+  /** `UsageStatsManager.STANDBY_BUCKET_...`, or -1 when unknown. */
+  val standbyBucket: Long,
+  /** Android put the app into the restricted standby bucket. Android 11+. */
+  val standbyBucketRestricted: Boolean,
+  /** Nothing in the standard Android settings holds the app back. */
+  val isUnrestricted: Boolean
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): BackgroundPowerStatus {
+      val ignoringBatteryOptimizations = pigeonVar_list[0] as Boolean
+      val backgroundRestricted = pigeonVar_list[1] as Boolean
+      val standbyBucket = pigeonVar_list[2] as Long
+      val standbyBucketRestricted = pigeonVar_list[3] as Boolean
+      val isUnrestricted = pigeonVar_list[4] as Boolean
+      return BackgroundPowerStatus(ignoringBatteryOptimizations, backgroundRestricted, standbyBucket, standbyBucketRestricted, isUnrestricted)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      ignoringBatteryOptimizations,
+      backgroundRestricted,
+      standbyBucket,
+      standbyBucketRestricted,
+      isUnrestricted,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as BackgroundPowerStatus
+    return MessagesPigeonUtils.deepEquals(this.ignoringBatteryOptimizations, other.ignoringBatteryOptimizations) && MessagesPigeonUtils.deepEquals(this.backgroundRestricted, other.backgroundRestricted) && MessagesPigeonUtils.deepEquals(this.standbyBucket, other.standbyBucket) && MessagesPigeonUtils.deepEquals(this.standbyBucketRestricted, other.standbyBucketRestricted) && MessagesPigeonUtils.deepEquals(this.isUnrestricted, other.isUnrestricted)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.ignoringBatteryOptimizations)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.backgroundRestricted)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.standbyBucket)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.standbyBucketRestricted)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.isUnrestricted)
+    return result
+  }
+  override fun toString(): String {
+    return "BackgroundPowerStatus(ignoringBatteryOptimizations=$ignoringBatteryOptimizations, backgroundRestricted=$backgroundRestricted, standbyBucket=$standbyBucket, standbyBucketRestricted=$standbyBucketRestricted, isUnrestricted=$isUnrestricted)"
+  }
+}
+
+/**
+ * Where the user finds the battery switches of this phone maker.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class OemPowerGuidance (
+  /** The phone maker family, such as `xiaomi` or `generic`. */
+  val manufacturerGroup: String,
+  /** What the user should switch on, in English. */
+  val instructions: String
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): OemPowerGuidance {
+      val manufacturerGroup = pigeonVar_list[0] as String
+      val instructions = pigeonVar_list[1] as String
+      return OemPowerGuidance(manufacturerGroup, instructions)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      manufacturerGroup,
+      instructions,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as OemPowerGuidance
+    return MessagesPigeonUtils.deepEquals(this.manufacturerGroup, other.manufacturerGroup) && MessagesPigeonUtils.deepEquals(this.instructions, other.instructions)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.manufacturerGroup)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.instructions)
+    return result
+  }
+  override fun toString(): String {
+    return "OemPowerGuidance(manufacturerGroup=$manufacturerGroup, instructions=$instructions)"
+  }
+}
+
+/**
+ * Version and git commit baked into the native engine at build time.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class EngineBuildInfo (
+  /** Library release version (e.g. `1.5.5`). */
+  val version: String,
+  /** Short git commit SHA (e.g. `615e3af`), or `unknown`. */
+  val commit: String,
+  /** Git commit subject line, or empty when unavailable. */
+  val commitMessage: String
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): EngineBuildInfo {
+      val version = pigeonVar_list[0] as String
+      val commit = pigeonVar_list[1] as String
+      val commitMessage = pigeonVar_list[2] as String
+      return EngineBuildInfo(version, commit, commitMessage)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      version,
+      commit,
+      commitMessage,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as EngineBuildInfo
+    return MessagesPigeonUtils.deepEquals(this.version, other.version) && MessagesPigeonUtils.deepEquals(this.commit, other.commit) && MessagesPigeonUtils.deepEquals(this.commitMessage, other.commitMessage)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.version)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.commit)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.commitMessage)
+    return result
+  }
+  override fun toString(): String {
+    return "EngineBuildInfo(version=$version, commit=$commit, commitMessage=$commitMessage)"
+  }
+}
 private open class MessagesPigeonCodec : StandardMessageCodec() {
   override fun readValueOfType(type: Byte, buffer: ByteBuffer): Any? {
     return when (type) {
@@ -752,6 +913,21 @@ private open class MessagesPigeonCodec : StandardMessageCodec() {
           ErrorEvent.fromList(it)
         }
       }
+      139.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          BackgroundPowerStatus.fromList(it)
+        }
+      }
+      140.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          OemPowerGuidance.fromList(it)
+        }
+      }
+      141.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          EngineBuildInfo.fromList(it)
+        }
+      }
       else -> super.readValueOfType(type, buffer)
     }
   }
@@ -795,6 +971,18 @@ private open class MessagesPigeonCodec : StandardMessageCodec() {
       }
       is ErrorEvent -> {
         stream.write(138)
+        writeValue(stream, value.toList())
+      }
+      is BackgroundPowerStatus -> {
+        stream.write(139)
+        writeValue(stream, value.toList())
+      }
+      is OemPowerGuidance -> {
+        stream.write(140)
+        writeValue(stream, value.toList())
+      }
+      is EngineBuildInfo -> {
+        stream.write(141)
         writeValue(stream, value.toList())
       }
       else -> super.writeValue(stream, value)
@@ -847,6 +1035,14 @@ interface BgLocationHostApi {
   fun isIgnoringBatteryOptimizations(): Boolean
   /** Opens the system screen where the user can exempt the app from battery optimisation. */
   fun openBatteryOptimizationSettings()
+  /** The battery restrictions on this app. Does not start the engine. */
+  fun getBackgroundPowerStatus(): BackgroundPowerStatus
+  /** The battery settings instructions for this phone maker. */
+  fun getOemPowerGuidance(): OemPowerGuidance
+  /** Opens the phone maker's autostart or battery screen, or else App Info. False when nothing opened. */
+  fun launchOemPowerSettings(): Boolean
+  /** Native engine version and git commit stamped at build time. Does not start the engine. */
+  fun getBuildInfo(): EngineBuildInfo
 
   companion object {
     /** The codec used by BgLocationHostApi. */
@@ -1124,6 +1320,66 @@ interface BgLocationHostApi {
             val wrapped: List<Any?> = try {
               api.openBatteryOptimizationSettings()
               listOf(null)
+            } catch (exception: Throwable) {
+              MessagesPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.bg_location_core.BgLocationHostApi.getBackgroundPowerStatus$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              listOf(api.getBackgroundPowerStatus())
+            } catch (exception: Throwable) {
+              MessagesPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.bg_location_core.BgLocationHostApi.getOemPowerGuidance$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              listOf(api.getOemPowerGuidance())
+            } catch (exception: Throwable) {
+              MessagesPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.bg_location_core.BgLocationHostApi.launchOemPowerSettings$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              listOf(api.launchOemPowerSettings())
+            } catch (exception: Throwable) {
+              MessagesPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.bg_location_core.BgLocationHostApi.getBuildInfo$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              listOf(api.getBuildInfo())
             } catch (exception: Throwable) {
               MessagesPigeonUtils.wrapError(exception)
             }

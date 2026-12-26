@@ -1,3 +1,10 @@
+## 0.3.0-beta.4
+
+* **Engine 1.5.5** (was 1.5.4) for Android and iOS.
+* **Android crash fixes:** calling `stop()` followed by `start()` no longer crashes with `ForegroundServiceDidNotStartInTimeException`, and cold starts promote the tracking notification before opening the engine so slow Android 8–10 phones beat the 5 s foreground-service deadline.
+* **Android battery-restriction helpers:** `BgEngine.getBackgroundPowerStatus()`, `BgEngine.getOemPowerGuidance()`, and `BgEngine.launchOemPowerSettings()` detect Android's Restricted battery toggle and Restricted App Standby Bucket (even when Doze exemption reports true), give DontKillMyApp-verified instructions across Xiaomi/Redmi/Poco, OPPO/realme/OnePlus, TECNO/Infinix/Itel, vivo/iQOO, Huawei/Honor (including MagicOS `com.hihonor.systemmanager`), Samsung, Asus, and Motorola, and fall back safely to App Info without starting the engine.
+* **Battery hygiene:** cancelling the last listener on `BgEngine.events` (or typed streams) now detaches the native callback so background fixes never wake the Dart VM; subscribing again re-attaches cleanly.
+
 ## 0.3.0-beta.3
 
 No code changes since 0.3.0-beta.2.

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:maplibre_gl/maplibre_gl.dart';
@@ -44,6 +45,7 @@ class LiveMapLayer extends StatelessWidget {
     attributionButtonPosition: AttributionButtonPosition.bottomLeft,
     attributionButtonMargins: const Point(16, 200),
     onMapCreated: controller.attach,
+    onMapClick: (_, latLng) => unawaited(controller.onMapTap(latLng)),
     onStyleLoadedCallback: () => controller.onStyleLoaded().catchError(onError),
   );
 }
