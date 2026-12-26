@@ -35,11 +35,11 @@
         {
           "name": "bg-location-core-1.5.5.aar",
           "url": "bg-location-core-1.5.5.aar",
-          "size": 6677380,
-          "sha512": "ab3bab9217104a0571972c78f387582899a2de12698751a5df80c85f5fb918d49a6cd29ee10615fa8dbc081feb6062a07100ef0d5a5bfd695dc8bad266f041ac",
-          "sha256": "256a4d8f11ce8e991b575992588c3f798a6af70603356ffebf5e4cf6d71de744",
-          "sha1": "2e624922f778ff9715814b0a17739936822c0700",
-          "md5": "7de2fb18de57aa18a073570dd39a6ee9"
+          "size": 6677395,
+          "sha512": "922fc32bd1a10ac73eb86de5cdf7d9c639f40d77456a3a164eabafbb6542a7983ce33d1240d8e3551b85b148a3563e5256f1805cba6dc15f6afbd806846e94ab",
+          "sha256": "2c13ecc0454a63f253868df2de43ddff97bad04c27aa9d8cd607e13c113e48c6",
+          "sha1": "121bb343b93e95a2ff9d6633feb15a5f67e90318",
+          "md5": "2c73153b63a0b588beb121061d04caee"
         }
       ]
     },
@@ -105,11 +105,11 @@
         {
           "name": "bg-location-core-1.5.5.aar",
           "url": "bg-location-core-1.5.5.aar",
-          "size": 6677380,
-          "sha512": "ab3bab9217104a0571972c78f387582899a2de12698751a5df80c85f5fb918d49a6cd29ee10615fa8dbc081feb6062a07100ef0d5a5bfd695dc8bad266f041ac",
-          "sha256": "256a4d8f11ce8e991b575992588c3f798a6af70603356ffebf5e4cf6d71de744",
-          "sha1": "2e624922f778ff9715814b0a17739936822c0700",
-          "md5": "7de2fb18de57aa18a073570dd39a6ee9"
+          "size": 6677395,
+          "sha512": "922fc32bd1a10ac73eb86de5cdf7d9c639f40d77456a3a164eabafbb6542a7983ce33d1240d8e3551b85b148a3563e5256f1805cba6dc15f6afbd806846e94ab",
+          "sha256": "2c13ecc0454a63f253868df2de43ddff97bad04c27aa9d8cd607e13c113e48c6",
+          "sha1": "121bb343b93e95a2ff9d6633feb15a5f67e90318",
+          "md5": "2c73153b63a0b588beb121061d04caee"
         }
       ]
     }

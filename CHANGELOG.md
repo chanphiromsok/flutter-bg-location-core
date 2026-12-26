@@ -1,9 +1,13 @@
 ## 0.3.0-beta.4
 
-* **Engine 1.5.5** (was 1.5.4) for Android and iOS.
+* **Engine 1.5.5** (was 1.5.4) for Android and iOS (`bf8a763`):
+  * **iOS parked battery & mid-ride stops:** quieter parked keepalive (`100 m` threshold) and dropped coarse fixes that keep progressing no longer falsely park a moving ride.
+  * **Android parked wakeups & IPCs:** unregisters `ACTION_BATTERY_CHANGED` while stationary, skips pure Wi-Fi RSSI ticks in `ConnectivityReceiver`, and reduces parked idle wakeups.
+  * **Build metadata:** `BgEngine.getBuildInfo()` reports the bundled engine version, commit SHA, and commit subject on Android and iOS.
 * **Android crash fixes:** calling `stop()` followed by `start()` no longer crashes with `ForegroundServiceDidNotStartInTimeException`, and cold starts promote the tracking notification before opening the engine so slow Android 8–10 phones beat the 5 s foreground-service deadline.
 * **Android battery-restriction helpers:** `BgEngine.getBackgroundPowerStatus()`, `BgEngine.getOemPowerGuidance()`, and `BgEngine.launchOemPowerSettings()` detect Android's Restricted battery toggle and Restricted App Standby Bucket (even when Doze exemption reports true), give DontKillMyApp-verified instructions across Xiaomi/Redmi/Poco, OPPO/realme/OnePlus, TECNO/Infinix/Itel, vivo/iQOO, Huawei/Honor (including MagicOS `com.hihonor.systemmanager`), Samsung, Asus, and Motorola, and fall back safely to App Info without starting the engine.
 * **Battery hygiene:** cancelling the last listener on `BgEngine.events` (or typed streams) now detaches the native callback so background fixes never wake the Dart VM; subscribing again re-attaches cleanly.
+* **Example app:** recorded fix dots & inspector card, 100 MB ambient map caching, Pathlight-style live settings & clear-trail controls, and immediate MapLibre teardown on iOS backgrounding/force-quit/memory pressure.
 
 ## 0.3.0-beta.3
 
