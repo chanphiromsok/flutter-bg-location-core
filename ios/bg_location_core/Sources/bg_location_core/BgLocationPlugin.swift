@@ -99,6 +99,8 @@ extension BgLocationPlugin: BgLocationHostApi {
 
   func openBatteryOptimizationSettings() throws {}
 
+  func requestIgnoreBatteryOptimizations() throws -> Bool { false }
+
   func getBackgroundPowerStatus() throws -> BackgroundPowerStatus {
     BackgroundPowerStatus(
       ignoringBatteryOptimizations: true,

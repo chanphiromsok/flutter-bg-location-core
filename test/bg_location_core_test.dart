@@ -72,6 +72,11 @@ class _FakeApi implements BgLocationHostApi {
   Future<void> openBatteryOptimizationSettings() async =>
       calls.add('batterySettings');
   @override
+  Future<bool> requestIgnoreBatteryOptimizations() async {
+    calls.add('requestIgnoreBattery');
+    return true;
+  }
+  @override
   Future<BackgroundPowerStatus> getBackgroundPowerStatus() async =>
       BackgroundPowerStatus(
         ignoringBatteryOptimizations: true,
@@ -148,6 +153,8 @@ void main() {
     expect(await BgEngine.isIgnoringBatteryOptimizations(), isFalse);
     await BgEngine.openBatteryOptimizationSettings();
     expect(api.calls, contains('batterySettings'));
+    expect(await BgEngine.requestIgnoreBatteryOptimizations(), isTrue);
+    expect(api.calls, contains('requestIgnoreBattery'));
 
     final power = await BgEngine.getBackgroundPowerStatus();
     expect(power.backgroundRestricted, isTrue);

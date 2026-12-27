@@ -1035,6 +1035,12 @@ interface BgLocationHostApi {
   fun isIgnoringBatteryOptimizations(): Boolean
   /** Opens the system screen where the user can exempt the app from battery optimisation. */
   fun openBatteryOptimizationSettings()
+  /**
+   * Shows Android's direct "Allow ignoring battery optimisations" dialog when the host app
+   * declares `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` and is not already exempt.
+   * Returns `true` when the prompt was launched, `false` otherwise (and on iOS).
+   */
+  fun requestIgnoreBatteryOptimizations(): Boolean
   /** The battery restrictions on this app. Does not start the engine. */
   fun getBackgroundPowerStatus(): BackgroundPowerStatus
   /** The battery settings instructions for this phone maker. */
@@ -1320,6 +1326,21 @@ interface BgLocationHostApi {
             val wrapped: List<Any?> = try {
               api.openBatteryOptimizationSettings()
               listOf(null)
+            } catch (exception: Throwable) {
+              MessagesPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.bg_location_core.BgLocationHostApi.requestIgnoreBatteryOptimizations$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              listOf(api.requestIgnoreBatteryOptimizations())
             } catch (exception: Throwable) {
               MessagesPigeonUtils.wrapError(exception)
             }

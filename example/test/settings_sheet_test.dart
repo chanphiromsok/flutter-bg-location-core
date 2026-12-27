@@ -98,11 +98,11 @@ void main() {
     tester,
   ) async {
     await open(tester, onSave: (_) async {});
-    await tester.ensureVisible(find.text('OPEN PHONE SETTINGS'));
+    await tester.ensureVisible(find.text('APP SETTINGS'));
     await tester.pump();
     expect(find.text('Only while using'), findsOneWidget);
     opened = 0;
-    await tester.tap(find.text('OPEN PHONE SETTINGS'));
+    await tester.tap(find.text('APP SETTINGS'));
     await tester.pump();
     expect(opened, 1);
   });
@@ -131,13 +131,13 @@ void main() {
         onOpen: () async => oemOpened++,
       ),
     );
-    await tester.ensureVisible(find.text('BATTERY & AUTOSTART'));
+    await tester.ensureVisible(find.text('BATTERY'));
     await tester.pump();
     expect(
       find.text('Enable Autostart and lock the app in Recents'),
       findsOneWidget,
     );
-    await tester.tap(find.text('BATTERY & AUTOSTART'));
+    await tester.tap(find.text('BATTERY'));
     await tester.pump();
     expect(oemOpened, 1);
   });
@@ -201,14 +201,14 @@ void main() {
 
     await tester.ensureVisible(find.text('UPLOAD NOW'));
     await tester.pump();
-    expect(find.text('42 recorded points stored on this phone.'), findsOneWidget);
+    expect(find.text('42 pts'), findsOneWidget);
     await tester.tap(find.text('UPLOAD NOW'));
     await tester.pump();
     expect(uploads, 1);
 
     // Cancel leaves locations untouched and keeps the sheet open.
-    await tester.ensureVisible(find.text('CLEAR STORED LOCATIONS'));
-    await tester.tap(find.text('CLEAR STORED LOCATIONS'));
+    await tester.ensureVisible(find.text('CLEAR DATA'));
+    await tester.tap(find.text('CLEAR DATA'));
     await tester.pumpAndSettle();
     expect(find.text('Clear trail?'), findsOneWidget);
     await tester.tap(find.text('Cancel'));
@@ -217,7 +217,7 @@ void main() {
     expect(find.text('Settings'), findsOneWidget);
 
     // Confirm clears locations and closes the sheet.
-    await tester.tap(find.text('CLEAR STORED LOCATIONS'));
+    await tester.tap(find.text('CLEAR DATA'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Clear'));
     await tester.pumpAndSettle();

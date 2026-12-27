@@ -1,3 +1,10 @@
+## 0.3.0-beta.7
+
+* **Direct Android battery exemption helper:** added `BgEngine.requestIgnoreBatteryOptimizations()` to open Android's one-tap "Let app always run in background?" system dialog when the host app declares `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` and is not already exempt (returns `false` safely without throwing when omitted, already exempt, or on iOS; the plugin manifest does not declare the permission).
+* **Example app:**
+  * Prompts for battery exemption on launch even when tracking is already active, tries `BgEngine.requestIgnoreBatteryOptimizations()` first before falling back to OEM settings, and wires the Settings **BATTERY** button the same way.
+  * Minimal, compact Settings sheet (~60% shorter scroll) with tighter segments, single-line toggles, inline point count, and side-by-side action buttons.
+
 ## 0.3.0-beta.6
 
 * **Engine 1.5.7** (was 1.5.6) for Android and iOS (`8c9f7dc`):

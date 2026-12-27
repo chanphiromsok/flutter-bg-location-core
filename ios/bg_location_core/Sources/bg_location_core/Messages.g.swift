@@ -962,6 +962,10 @@ protocol BgLocationHostApi {
   func isIgnoringBatteryOptimizations() throws -> Bool
   /// Opens the system screen where the user can exempt the app from battery optimisation.
   func openBatteryOptimizationSettings() throws
+  /// Shows Android's direct "Allow ignoring battery optimisations" dialog when the host app
+  /// declares `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` and is not already exempt.
+  /// Returns `true` when the prompt was launched, `false` otherwise (and on iOS).
+  func requestIgnoreBatteryOptimizations() throws -> Bool
   /// The battery restrictions on this app. Does not start the engine.
   func getBackgroundPowerStatus() throws -> BackgroundPowerStatus
   /// The battery settings instructions for this phone maker.
@@ -1228,6 +1232,22 @@ class BgLocationHostApiSetup {
       }
     } else {
       openBatteryOptimizationSettingsChannel.setMessageHandler(nil)
+    }
+    /// Shows Android's direct "Allow ignoring battery optimisations" dialog when the host app
+    /// declares `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` and is not already exempt.
+    /// Returns `true` when the prompt was launched, `false` otherwise (and on iOS).
+    let requestIgnoreBatteryOptimizationsChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.bg_location_core.BgLocationHostApi.requestIgnoreBatteryOptimizations\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      requestIgnoreBatteryOptimizationsChannel.setMessageHandler { _, reply in
+        do {
+          let result = try api.requestIgnoreBatteryOptimizations()
+          reply(wrapResult(result))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      requestIgnoreBatteryOptimizationsChannel.setMessageHandler(nil)
     }
     /// The battery restrictions on this app. Does not start the engine.
     let getBackgroundPowerStatusChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.bg_location_core.BgLocationHostApi.getBackgroundPowerStatus\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)

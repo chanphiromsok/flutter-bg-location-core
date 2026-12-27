@@ -1,8 +1,10 @@
 package com.core.bg_location
 
+import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
@@ -175,6 +177,30 @@ class BgLocationPlugin :
             context.startActivity(intent)
         } catch (_: ActivityNotFoundException) {
             context.startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }
+    }
+
+    /**
+     * Launches Android's direct one-tap battery exemption dialog when the host app declares
+     * `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` and is not already exempt. The plugin itself does
+     * not declare the permission so Google Play apps remain compliant.
+     */
+    override fun requestIgnoreBatteryOptimizations(): Boolean {
+        if (BackgroundPower.isIgnoringBatteryOptimizations(context)) return false
+        if (context.checkSelfPermission(Manifest.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            return false
+        }
+        val intent = BackgroundPower.requestIgnoreBatteryOptimizationsIntent(context)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        return try {
+            context.startActivity(intent)
+            true
+        } catch (_: ActivityNotFoundException) {
+            false
+        } catch (_: SecurityException) {
+            false
         }
     }
 }

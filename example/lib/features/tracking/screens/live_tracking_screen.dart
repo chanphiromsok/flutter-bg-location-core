@@ -210,6 +210,9 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen>
       _map.allowLoad();
     }
     await _refresh();
+    if (mounted && _hud.phase.value != TrackingPhase.disabled) {
+      unawaited(_maybeAskOemBattery());
+    }
   }
 
   Future<void> _reloadRoute({bool seedCamera = false}) async {
@@ -333,12 +336,20 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen>
     _askedOemBattery = true;
     final guidance = await BgEngine.getOemPowerGuidance();
     if (!mounted) return;
+    final restricted =
+        power.backgroundRestricted || power.standbyBucketRestricted;
     final open = await offerOemBatterySettings(
       context,
       instructions: guidance.instructions,
-      restricted: power.backgroundRestricted || power.standbyBucketRestricted,
+      restricted: restricted,
     );
-    if (open) await BgEngine.launchOemPowerSettings();
+    if (!open) return;
+    if (!power.ignoringBatteryOptimizations &&
+        !restricted &&
+        await BgEngine.requestIgnoreBatteryOptimizations()) {
+      return;
+    }
+    await BgEngine.launchOemPowerSettings();
   }
 
   Future<bool> _requestAlways() async {
@@ -516,6 +527,11 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen>
             : (
                 instructions: guidance.instructions,
                 onOpen: () async {
+                  final power = await BgEngine.getBackgroundPowerStatus();
+                  if (!power.ignoringBatteryOptimizations &&
+                      await BgEngine.requestIgnoreBatteryOptimizations()) {
+                    return;
+                  }
                   if (!await BgEngine.launchOemPowerSettings()) {
                     throw 'Could not open the phone battery settings.';
                   }

@@ -162,6 +162,14 @@ abstract final class BgEngine {
   static Future<void> openBatteryOptimizationSettings() =>
       _api.openBatteryOptimizationSettings();
 
+  /// Shows Android's direct "Allow ignoring battery optimisations" dialog when the host app
+  /// declares `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` and is not already exempt.
+  ///
+  /// Returns `true` when the system prompt was opened, or `false` when already exempt, when
+  /// the host app did not declare the permission (Google Play restricts it), or on iOS.
+  static Future<bool> requestIgnoreBatteryOptimizations() =>
+      _api.requestIgnoreBatteryOptimizations();
+
   /// What the phone's battery settings allow this app to do in the background (Android).
   /// Does not start the engine. Always unrestricted on iOS.
   static Future<BackgroundPowerStatus> getBackgroundPowerStatus() =>

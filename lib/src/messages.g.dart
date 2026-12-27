@@ -1273,6 +1273,27 @@ class BgLocationHostApi {
     ;
   }
 
+  /// Shows Android's direct "Allow ignoring battery optimisations" dialog when the host app
+  /// declares `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` and is not already exempt.
+  /// Returns `true` when the prompt was launched, `false` otherwise (and on iOS).
+  Future<bool> requestIgnoreBatteryOptimizations() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.bg_location_core.BgLocationHostApi.requestIgnoreBatteryOptimizations$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as bool;
+  }
+
   /// The battery restrictions on this app. Does not start the engine.
   Future<BackgroundPowerStatus> getBackgroundPowerStatus() async {
     final pigeonVar_channelName = 'dev.flutter.pigeon.bg_location_core.BgLocationHostApi.getBackgroundPowerStatus$pigeonVar_messageChannelSuffix';

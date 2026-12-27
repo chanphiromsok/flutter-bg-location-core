@@ -295,6 +295,11 @@ abstract class BgLocationHostApi {
   /// Opens the system screen where the user can exempt the app from battery optimisation.
   void openBatteryOptimizationSettings();
 
+  /// Shows Android's direct "Allow ignoring battery optimisations" dialog when the host app
+  /// declares `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` and is not already exempt.
+  /// Returns `true` when the prompt was launched, `false` otherwise (and on iOS).
+  bool requestIgnoreBatteryOptimizations();
+
   /// The battery restrictions on this app. Does not start the engine.
   BackgroundPowerStatus getBackgroundPowerStatus();
 

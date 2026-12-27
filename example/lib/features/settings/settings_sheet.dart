@@ -11,7 +11,7 @@ Future<void> showSettingsSheet(BuildContext context, SettingsSheet sheet) =>
       backgroundColor: Colors.white,
       clipBehavior: Clip.antiAlias,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (_) => sheet,
     );
@@ -125,15 +125,14 @@ class _SettingsSheetState extends State<SettingsSheet> {
   }
 
   Widget _choice<T extends Object>(
-    IconData icon,
     String title,
     String key,
     Map<T, String> options,
   ) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      _Label(icon, title),
-      const SizedBox(height: 8),
+      _Label(title),
+      const SizedBox(height: 4),
       _Segments<T>(
         options: options,
         selected: _value(key),
@@ -184,229 +183,192 @@ class _SettingsSheetState extends State<SettingsSheet> {
         ),
         Flexible(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+            padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 8,
               children: [
                 _Card(
+                  spacing: 10,
                   children: [
-                    _choice(
-                      Icons.gps_fixed_rounded,
-                      'ACCURACY',
-                      'desiredAccuracy',
-                      {'high': 'High', 'medium': 'Medium', 'low': 'Low'},
+                    _choice('ACCURACY', 'desiredAccuracy', {
+                      'high': 'High',
+                      'medium': 'Medium',
+                      'low': 'Low',
+                    }),
+                    _choice('INTERVAL', 'locationUpdateIntervalMs', {
+                      1000: '1 s',
+                      5000: '5 s',
+                      10000: '10 s',
+                      30000: '30 s',
+                    }),
+                    _choice('DISTANCE FILTER', 'distanceFilter', {
+                      5.0: '5 m',
+                      10.0: '10 m',
+                      15.0: '15 m',
+                      30.0: '30 m',
+                      50.0: '50 m',
+                    }),
+                    _choice('STATIONARY RADIUS', 'stationaryRadius', {
+                      30.0: '30 m',
+                      50.0: '50 m',
+                      100.0: '100 m',
+                      150.0: '150 m',
+                      200.0: '200 m',
+                    }),
+                    _choice('STOP TIMEOUT', 'stopTimeoutMs', {
+                      30000: '30 s',
+                      60000: '1 min',
+                      180000: '3 min',
+                      300000: '5 min',
+                    }),
+                    _choice('MAX ACCURACY', 'maxAccuracy', {
+                      30.0: '30 m',
+                      50.0: '50 m',
+                      100.0: '100 m',
+                      150.0: '150 m',
+                    }),
+                  ],
+                ),
+                _Card(
+                  spacing: 0,
+                  children: [
+                    const Padding(
+                      padding: EdgeInsets.only(bottom: 4),
+                      child: _Label('BEHAVIOR'),
                     ),
-                    _choice(
-                      Icons.timer_outlined,
-                      'A POINT AT MOST EVERY',
-                      'locationUpdateIntervalMs',
-                      {1000: '1 s', 5000: '5 s', 10000: '10 s', 30000: '30 s'},
+                    _SwitchRow(
+                      title: 'Activity recognition',
+                      value: _value('enableActivityRecognition') == true,
+                      onChanged: (on) =>
+                          _set('enableActivityRecognition', on),
                     ),
-                    _choice(
-                      Icons.straighten_rounded,
-                      'AND AFTER MOVING',
-                      'distanceFilter',
-                      {
-                        5.0: '5 m',
-                        10.0: '10 m',
-                        15.0: '15 m',
-                        30.0: '30 m',
-                        50.0: '50 m',
-                      },
+                    if (widget.isAndroid) ...[
+                      _SwitchRow(
+                        title: 'Significant motion (sns_smd)',
+                        value: _value('enableSignificantMotion') != false,
+                        onChanged: (on) =>
+                            _set('enableSignificantMotion', on),
+                      ),
+                      _SwitchRow(
+                        title: 'Direct GPS (high-accuracy trips)',
+                        value: _value('directGps') == true,
+                        onChanged: (on) => _set('directGps', on),
+                      ),
+                    ],
+                    _SwitchRow(
+                      title: 'Prevent suspend',
+                      value: _value('preventSuspend') != false,
+                      onChanged: (on) => _set('preventSuspend', on),
                     ),
-                    _choice(
-                      Icons.radar_rounded,
-                      'STATIONARY RADIUS',
-                      'stationaryRadius',
-                      {
-                        30.0: '30 m',
-                        50.0: '50 m',
-                        100.0: '100 m',
-                        150.0: '150 m',
-                        200.0: '200 m',
-                      },
+                    _SwitchRow(
+                      title: 'Disable stop detection',
+                      value: _value('disableStopDetection') == true,
+                      onChanged: (on) => _set('disableStopDetection', on),
                     ),
-                    _choice(
-                      Icons.local_parking_rounded,
-                      'TRIP ENDS AFTER STANDING STILL',
-                      'stopTimeoutMs',
-                      {
-                        30000: '30 s',
-                        60000: '1 min',
-                        180000: '3 min',
-                        300000: '5 min',
-                      },
-                    ),
-                    _choice(
-                      Icons.filter_center_focus_rounded,
-                      'MAX ACCURACY FILTER',
-                      'maxAccuracy',
-                      {
-                        30.0: '30 m',
-                        50.0: '50 m',
-                        100.0: '100 m',
-                        150.0: '150 m',
-                      },
+                    _SwitchRow(
+                      title: 'Stop on terminate',
+                      value: _value('stopOnTerminate') == true,
+                      onChanged: (on) => _set('stopOnTerminate', on),
                     ),
                   ],
                 ),
-                const SizedBox(height: 12),
                 _Card(
+                  spacing: 8,
                   children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                    Row(
                       children: [
-                        const _Label(
-                          Icons.cloud_upload_outlined,
-                          'UPLOAD ADDRESS',
+                        const Expanded(child: _Label('SYNC & DATA')),
+                        if (widget.storedCount case final count?)
+                          Text(
+                            count == 1 ? '1 pt' : '$count pts',
+                            style: _metaStyle,
+                          ),
+                      ],
+                    ),
+                    TextField(
+                      controller: _url,
+                      keyboardType: TextInputType.url,
+                      autocorrect: false,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                      ),
+                      onChanged: (text) => _set('url', text.trim()),
+                      decoration: const InputDecoration(
+                        isDense: true,
+                        contentPadding: EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 10,
                         ),
-                        const SizedBox(height: 8),
-                        TextField(
-                          controller: _url,
-                          keyboardType: TextInputType.url,
-                          autocorrect: false,
-                          style: const TextStyle(fontWeight: FontWeight.w700),
-                          onChanged: (text) => _set('url', text.trim()),
-                          decoration: const InputDecoration(
-                            hintText: 'https://example.com/locations',
-                            helperText: 'Empty: the points stay on this phone.',
-                            hintStyle: TextStyle(
-                              color: Colors.black38,
-                              fontWeight: FontWeight.w500,
-                            ),
-                            filled: true,
-                            fillColor: AppColors.tileFill,
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.all(
-                                Radius.circular(14),
+                        hintText: 'Upload URL (empty = local only)',
+                        hintStyle: TextStyle(
+                          fontSize: 13,
+                          color: Colors.black38,
+                          fontWeight: FontWeight.w500,
+                        ),
+                        filled: true,
+                        fillColor: AppColors.tileFill,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.all(Radius.circular(10)),
+                          borderSide: BorderSide.none,
+                        ),
+                      ),
+                    ),
+                    if (widget.onUploadNow != null ||
+                        widget.onClearLocations != null)
+                      Row(
+                        spacing: 8,
+                        children: [
+                          if (widget.onUploadNow case final onUploadNow?)
+                            Expanded(
+                              child: _CompactButton(
+                                icon: Icons.cloud_upload_rounded,
+                                label: 'UPLOAD NOW',
+                                onPressed: () => _run(onUploadNow),
                               ),
-                              borderSide: BorderSide.none,
                             ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                _Card(
-                  children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const _Label(
-                          Icons.tune_rounded,
-                          'ENGINE BEHAVIOR',
-                        ),
-                        const SizedBox(height: 4),
-                        _SwitchRow(
-                          title: 'Activity recognition',
-                          subtitle:
-                              'Tells walking, cycling and riding apart, and notices sooner that a trip starts.',
-                          value: _value('enableActivityRecognition') == true,
-                          onChanged: (on) =>
-                              _set('enableActivityRecognition', on),
-                        ),
-                        if (widget.isAndroid) ...[
-                          const Divider(height: 16),
-                          _SwitchRow(
-                            title: 'Significant motion (sns_smd)',
-                            subtitle:
-                                'Hardware motion sensor wakeup from Doze while parked.',
-                            value: _value('enableSignificantMotion') != false,
-                            onChanged: (on) =>
-                                _set('enableSignificantMotion', on),
-                          ),
-                          const Divider(height: 16),
-                          _SwitchRow(
-                            title: 'Direct GPS (high-accuracy trips)',
-                            subtitle:
-                                'Read the GPS chip directly on 1–10 s high-accuracy trips.',
-                            value: _value('directGps') == true,
-                            onChanged: (on) => _set('directGps', on),
-                          ),
+                          if (widget.onClearLocations != null)
+                            Expanded(
+                              child: _CompactButton(
+                                icon: Icons.delete_outline_rounded,
+                                label: 'CLEAR DATA',
+                                color: AppColors.hotCoral,
+                                onPressed: _confirmClear,
+                              ),
+                            ),
                         ],
-                        const Divider(height: 16),
-                        _SwitchRow(
-                          title: 'Prevent suspend',
-                          subtitle:
-                              'Keep low-power stationary wakeups active instead of passive sleep.',
-                          value: _value('preventSuspend') != false,
-                          onChanged: (on) => _set('preventSuspend', on),
-                        ),
-                        const Divider(height: 16),
-                        _SwitchRow(
-                          title: 'Disable stop detection',
-                          subtitle:
-                              'Stay in moving mode continuously without parking.',
-                          value: _value('disableStopDetection') == true,
-                          onChanged: (on) => _set('disableStopDetection', on),
-                        ),
-                        const Divider(height: 16),
-                        _SwitchRow(
-                          title: 'Stop on terminate',
-                          subtitle:
-                              'Stop tracking if the app is swiped away or killed.',
-                          value: _value('stopOnTerminate') == true,
-                          onChanged: (on) => _set('stopOnTerminate', on),
-                        ),
-                      ],
-                    ),
+                      ),
                   ],
                 ),
-                if (widget.onUploadNow != null ||
-                    widget.onClearLocations != null) ...[
-                  const SizedBox(height: 12),
-                  _TrailDataCard(
-                    storedCount: widget.storedCount,
-                    onUploadNow: widget.onUploadNow == null
-                        ? null
-                        : () => _run(widget.onUploadNow!),
-                    onClearLocations: widget.onClearLocations == null
-                        ? null
-                        : _confirmClear,
-                  ),
-                ],
-                const SizedBox(height: 12),
-                _PermissionsCard(
+                _PermissionsAndReportCard(
                   permissions: widget.permissions,
                   onOpen: () => _run(widget.onOpenPhoneSettings),
                   oemBattery: widget.oemBattery,
                   onOpenOemBattery: widget.oemBattery == null
                       ? null
                       : () => _run(widget.oemBattery!.onOpen),
-                ),
-                const SizedBox(height: 12),
-                _ReportCard(
                   logging: _value('debug') == true,
                   onLogging: (on) => _set('debug', on),
                   onShare: () => _run(widget.onShareReport),
                 ),
-                if (widget.buildInfo case final info?) ...[
-                  const SizedBox(height: 12),
-                  _Card(
-                    children: [
-                      const _Label(Icons.commit_rounded, 'ENGINE BUILD'),
-                      const SizedBox(height: 6),
-                      SelectableText(
-                        '${info.version} (${info.commit})',
-                        style: const TextStyle(
-                          fontFamily: 'monospace',
-                          fontSize: 13,
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.darkInk,
-                        ),
+                if (widget.buildInfo case final info?)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 4,
+                      vertical: 2,
+                    ),
+                    child: SelectableText(
+                      info.commitMessage.isEmpty
+                          ? 'Engine ${info.version} (${info.commit})'
+                          : 'Engine ${info.version} (${info.commit}) · ${info.commitMessage}',
+                      style: const TextStyle(
+                        fontFamily: 'monospace',
+                        fontSize: 11,
+                        color: Colors.black45,
                       ),
-                      if (info.commitMessage.isNotEmpty) ...[
-                        const SizedBox(height: 4),
-                        SelectableText(
-                          info.commitMessage,
-                          style: _hintStyle,
-                        ),
-                      ],
-                    ],
+                    ),
                   ),
-                ],
               ],
             ),
           ),
@@ -429,14 +391,14 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(20, 16, 10, 8),
+    padding: const EdgeInsets.fromLTRB(16, 10, 8, 6),
     child: Row(
       children: [
         const Expanded(
           child: Text(
             'Settings',
             style: TextStyle(
-              fontSize: 24,
+              fontSize: 20,
               fontWeight: FontWeight.w900,
               color: AppColors.darkInk,
             ),
@@ -448,24 +410,29 @@ class _Header extends StatelessWidget {
             style: TextButton.styleFrom(
               foregroundColor: AppColors.darkInk,
               backgroundColor: AppColors.tileFill,
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              minimumSize: const Size(0, 34),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               shape: const StadiumBorder(),
               textStyle: const TextStyle(
-                fontSize: 13,
+                fontSize: 12,
                 fontWeight: FontWeight.w800,
               ),
             ),
             child: const Text('Reset'),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 6),
         ],
         IconButton(
           onPressed: () => Navigator.pop(context),
           tooltip: 'Close',
-          icon: const Icon(Icons.close_rounded, color: AppColors.darkInk),
+          icon: const Icon(
+            Icons.close_rounded,
+            size: 20,
+            color: AppColors.darkInk,
+          ),
           style: IconButton.styleFrom(
             backgroundColor: AppColors.tileFill,
-            fixedSize: const Size.square(44),
+            fixedSize: const Size.square(36),
           ),
         ),
       ],
@@ -484,31 +451,32 @@ class _Footer extends StatelessWidget {
   Widget build(BuildContext context) => DecoratedBox(
     decoration: const BoxDecoration(
       color: Colors.white,
-      border: Border(top: BorderSide(color: AppColors.tileBorder, width: 1.5)),
+      border: Border(top: BorderSide(color: AppColors.tileBorder, width: 1)),
     ),
     child: SafeArea(
       top: false,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+        padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (error case final error?)
               Padding(
-                padding: const EdgeInsets.only(bottom: 10),
+                padding: const EdgeInsets.only(bottom: 6),
                 child: Text(
                   error,
-                  maxLines: 4,
+                  maxLines: 3,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
+                    fontSize: 12,
                     color: AppColors.hotCoral,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
               ),
             SizedBox(
-              height: 56,
+              height: 44,
               child: ElevatedButton(
                 onPressed: onSave,
                 style: ElevatedButton.styleFrom(
@@ -519,9 +487,9 @@ class _Footer extends StatelessWidget {
                   elevation: 0,
                   shape: const StadiumBorder(),
                   textStyle: const TextStyle(
-                    fontSize: 16,
+                    fontSize: 14,
                     fontWeight: FontWeight.w900,
-                    letterSpacing: 0.8,
+                    letterSpacing: 0.6,
                   ),
                 ),
                 child: Text(onSave == null ? 'NO CHANGES' : 'SAVE CHANGES'),
@@ -535,25 +503,25 @@ class _Footer extends StatelessWidget {
 }
 
 class _Card extends StatelessWidget {
-  const _Card({required this.children});
+  const _Card({required this.children, this.spacing = 10});
 
   final List<Widget> children;
+  final double spacing;
 
   @override
   Widget build(BuildContext context) => DecoratedBox(
     decoration: const BoxDecoration(
       color: Colors.white,
-      borderRadius: BorderRadius.all(Radius.circular(20)),
+      borderRadius: BorderRadius.all(Radius.circular(16)),
       border: Border.fromBorderSide(
-        BorderSide(color: AppColors.tileBorder, width: 1.5),
+        BorderSide(color: AppColors.tileBorder, width: 1),
       ),
-      boxShadow: [BoxShadow(color: Color(0x12000000), offset: Offset(0, 3))],
     ),
     child: Padding(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 18,
+        spacing: spacing,
         children: children,
       ),
     ),
@@ -561,28 +529,19 @@ class _Card extends StatelessWidget {
 }
 
 class _Label extends StatelessWidget {
-  const _Label(this.icon, this.text);
+  const _Label(this.text);
 
-  final IconData icon;
   final String text;
 
   @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      Icon(icon, size: 16, color: AppColors.electricBlue),
-      const SizedBox(width: 6),
-      Expanded(
-        child: Text(
-          text,
-          style: const TextStyle(
-            fontSize: 11,
-            fontWeight: FontWeight.w900,
-            letterSpacing: 0.8,
-            color: Colors.black54,
-          ),
-        ),
-      ),
-    ],
+  Widget build(BuildContext context) => Text(
+    text,
+    style: const TextStyle(
+      fontSize: 10.5,
+      fontWeight: FontWeight.w900,
+      letterSpacing: 0.7,
+      color: Colors.black45,
+    ),
   );
 }
 
@@ -602,10 +561,10 @@ class _Segments<T extends Object> extends StatelessWidget {
   Widget build(BuildContext context) => DecoratedBox(
     decoration: const BoxDecoration(
       color: AppColors.tileFill,
-      borderRadius: BorderRadius.all(Radius.circular(16)),
+      borderRadius: BorderRadius.all(Radius.circular(11)),
     ),
     child: Padding(
-      padding: const EdgeInsets.all(4),
+      padding: const EdgeInsets.all(3),
       child: Row(
         children: [
           for (final MapEntry(key: value, value: label) in options.entries)
@@ -624,15 +583,10 @@ class _Segments<T extends Object> extends StatelessWidget {
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: on ? AppColors.electricBlue : null,
-          borderRadius: const BorderRadius.all(Radius.circular(12)),
-          boxShadow: on
-              ? const [
-                  BoxShadow(color: Color(0x33000000), offset: Offset(0, 2)),
-                ]
-              : null,
+          borderRadius: const BorderRadius.all(Radius.circular(8)),
         ),
         child: SizedBox(
-          height: 44,
+          height: 32,
           child: Center(
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 4),
@@ -642,8 +596,8 @@ class _Segments<T extends Object> extends StatelessWidget {
                   label,
                   maxLines: 1,
                   style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w900,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w800,
                     color: on ? Colors.white : AppColors.darkInk,
                   ),
                 ),
@@ -656,8 +610,8 @@ class _Segments<T extends Object> extends StatelessWidget {
   );
 }
 
-class _CardButton extends StatelessWidget {
-  const _CardButton({
+class _CompactButton extends StatelessWidget {
+  const _CompactButton({
     required this.icon,
     required this.label,
     required this.onPressed,
@@ -671,75 +625,44 @@ class _CardButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SizedBox(
-    width: double.infinity,
-    height: 48,
-    child: OutlinedButton.icon(
+    height: 38,
+    child: OutlinedButton(
       onPressed: onPressed,
-      icon: Icon(icon, size: 20),
-      label: Text(label),
       style: OutlinedButton.styleFrom(
         foregroundColor: color,
-        side: BorderSide(color: color, width: 2),
+        side: BorderSide(color: color, width: 1.5),
+        padding: const EdgeInsets.symmetric(horizontal: 10),
         shape: const StadiumBorder(),
-        textStyle: const TextStyle(
-          fontSize: 14,
-          fontWeight: FontWeight.w900,
-          letterSpacing: 0.6,
+      ),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 5,
+          children: [
+            Icon(icon, size: 16),
+            Text(
+              label,
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w900,
+                letterSpacing: 0.4,
+              ),
+            ),
+          ],
         ),
       ),
     ),
   );
 }
 
-class _TrailDataCard extends StatelessWidget {
-  const _TrailDataCard({
-    required this.storedCount,
-    required this.onUploadNow,
-    required this.onClearLocations,
-  });
-
-  final int? storedCount;
-  final VoidCallback? onUploadNow;
-  final VoidCallback? onClearLocations;
-
-  @override
-  Widget build(BuildContext context) => _Card(
-    children: [
-      Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: 10,
-        children: [
-          const _Label(Icons.storage_rounded, 'TRAIL & DATA'),
-          if (storedCount case final count?)
-            Text(
-              count == 1
-                  ? '1 recorded point stored on this phone.'
-                  : '$count recorded points stored on this phone.',
-              style: _hintStyle,
-            ),
-          if (onUploadNow case final onUploadNow?)
-            _CardButton(
-              icon: Icons.cloud_upload_rounded,
-              label: 'UPLOAD NOW',
-              onPressed: onUploadNow,
-            ),
-          if (onClearLocations case final onClearLocations?)
-            _CardButton(
-              icon: Icons.delete_outline_rounded,
-              label: 'CLEAR STORED LOCATIONS',
-              color: AppColors.hotCoral,
-              onPressed: onClearLocations,
-            ),
-        ],
-      ),
-    ],
-  );
-}
-
-class _PermissionsCard extends StatefulWidget {
-  const _PermissionsCard({
+class _PermissionsAndReportCard extends StatefulWidget {
+  const _PermissionsAndReportCard({
     required this.permissions,
     required this.onOpen,
+    required this.logging,
+    required this.onLogging,
+    required this.onShare,
     this.oemBattery,
     this.onOpenOemBattery,
   });
@@ -748,12 +671,16 @@ class _PermissionsCard extends StatefulWidget {
   final VoidCallback onOpen;
   final OemBatteryGuide? oemBattery;
   final VoidCallback? onOpenOemBattery;
+  final bool logging;
+  final ValueChanged<bool> onLogging;
+  final VoidCallback onShare;
 
   @override
-  State<_PermissionsCard> createState() => _PermissionsCardState();
+  State<_PermissionsAndReportCard> createState() =>
+      _PermissionsAndReportCardState();
 }
 
-class _PermissionsCardState extends State<_PermissionsCard> {
+class _PermissionsAndReportCardState extends State<_PermissionsAndReportCard> {
   late final AppLifecycleListener _lifecycle;
   List<PermissionState> _states = const [];
 
@@ -778,68 +705,99 @@ class _PermissionsCardState extends State<_PermissionsCard> {
 
   @override
   Widget build(BuildContext context) => _Card(
+    spacing: 8,
     children: [
-      Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: 10,
-        children: [
-          const _Label(Icons.lock_open_rounded, 'PERMISSIONS'),
-          for (final state in _states)
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    state.name,
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.darkInk,
+      const _Label('PERMISSIONS & REPORT'),
+      if (_states.isNotEmpty)
+        Column(
+          spacing: 4,
+          children: [
+            for (final state in _states)
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      state.name,
+                      style: const TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.darkInk,
+                      ),
                     ),
                   ),
-                ),
-                Text(
-                  state.value,
-                  style: TextStyle(
-                    fontWeight: FontWeight.w800,
-                    color: state.enough
-                        ? AppColors.okGreen
-                        : AppColors.hotCoral,
+                  Text(
+                    state.value,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800,
+                      color: state.enough
+                          ? AppColors.okGreen
+                          : AppColors.hotCoral,
+                    ),
                   ),
-                ),
-              ],
-            ),
-          _CardButton(
-            icon: Icons.settings_rounded,
-            label: 'OPEN PHONE SETTINGS',
-            onPressed: widget.onOpen,
-          ),
-          if (widget.oemBattery case final oem?) ...[
-            if (oem.instructions.isNotEmpty)
-              Text(oem.instructions, style: _hintStyle),
-            _CardButton(
-              icon: Icons.battery_saver_rounded,
-              label: 'BATTERY & AUTOSTART',
-              onPressed: widget.onOpenOemBattery!,
-            ),
+                ],
+              ),
           ],
+        ),
+      if (widget.oemBattery case final oem? when oem.instructions.isNotEmpty)
+        Text(oem.instructions, style: _hintStyle),
+      Row(
+        spacing: 8,
+        children: [
+          Expanded(
+            child: _CompactButton(
+              icon: Icons.settings_rounded,
+              label: 'APP SETTINGS',
+              onPressed: widget.onOpen,
+            ),
+          ),
+          if (widget.oemBattery != null)
+            Expanded(
+              child: _CompactButton(
+                icon: Icons.battery_saver_rounded,
+                label: 'BATTERY',
+                onPressed: widget.onOpenOemBattery!,
+              ),
+            ),
+        ],
+      ),
+      const Divider(height: 4, color: AppColors.tileBorder),
+      Row(
+        spacing: 8,
+        children: [
+          Expanded(
+            child: _SwitchRow(
+              title: 'Debug log',
+              value: widget.logging,
+              onChanged: widget.onLogging,
+            ),
+          ),
+          _CompactButton(
+            icon: Icons.ios_share_rounded,
+            label: 'SHARE REPORT',
+            onPressed: widget.onShare,
+          ),
         ],
       ),
     ],
   );
 }
 
-const _hintStyle = TextStyle(fontSize: 13, height: 1.35, color: Colors.black54);
+const _hintStyle = TextStyle(fontSize: 11.5, height: 1.3, color: Colors.black54);
+const _metaStyle = TextStyle(
+  fontSize: 11.5,
+  fontWeight: FontWeight.w800,
+  color: Colors.black54,
+);
 
 class _SwitchRow extends StatelessWidget {
   const _SwitchRow({
     required this.title,
     required this.value,
     required this.onChanged,
-    this.subtitle,
   });
 
   final String title;
-  final String? subtitle;
   final bool value;
   final ValueChanged<bool> onChanged;
 
@@ -848,77 +806,36 @@ class _SwitchRow extends StatelessWidget {
     child: GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: () => onChanged(!value),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.darkInk,
-                  ),
+      child: SizedBox(
+        height: 36,
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.darkInk,
                 ),
-                if (subtitle case final subtitle?) ...[
-                  const SizedBox(height: 2),
-                  Text(subtitle, style: _hintStyle),
-                ],
-              ],
+              ),
             ),
-          ),
-          const SizedBox(width: 8),
-          Switch(
-            value: value,
-            onChanged: onChanged,
-            activeTrackColor: AppColors.okGreen,
-          ),
-        ],
+            const SizedBox(width: 6),
+            Transform.scale(
+              scale: 0.8,
+              alignment: Alignment.centerRight,
+              child: Switch(
+                value: value,
+                onChanged: onChanged,
+                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                activeTrackColor: AppColors.okGreen,
+              ),
+            ),
+          ],
+        ),
       ),
     ),
-  );
-}
-
-class _ReportCard extends StatelessWidget {
-  const _ReportCard({
-    required this.logging,
-    required this.onLogging,
-    required this.onShare,
-  });
-
-  final bool logging;
-  final ValueChanged<bool> onLogging;
-  final VoidCallback onShare;
-
-  @override
-  Widget build(BuildContext context) => _Card(
-    children: [
-      Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const _Label(Icons.bug_report_outlined, 'BETA REPORT'),
-          const SizedBox(height: 4),
-          _SwitchRow(
-            title: 'Keep a log on this phone',
-            value: logging,
-            onChanged: onLogging,
-          ),
-          const Text(
-            'The report is made from this log, without any location, address or token. You can read it before you attach it on '
-            'GitHub.',
-            style: _hintStyle,
-          ),
-          const SizedBox(height: 12),
-          _CardButton(
-            icon: Icons.ios_share_rounded,
-            label: 'SHARE REPORT',
-            onPressed: onShare,
-          ),
-        ],
-      ),
-    ],
   );
 }
