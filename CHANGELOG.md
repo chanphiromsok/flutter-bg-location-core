@@ -1,3 +1,11 @@
+## 0.3.0-beta.5
+
+* **Engine 1.5.6** (was 1.5.5) for Android and iOS (`3850096`):
+  * **Fewer false mid-trip stops:** slow vehicles creeping forward (Android & iOS) and slow walks (iOS) measure progress from where the stop clock started; a crisp `>= 2 m/s` fix away from an excused walking-silence spot ends the silence excuse cleanly on iOS.
+  * **Coarse-only trips & region exits:** indoor trips that receive only coarse fixes now park on their newest coarse fix (and post a stop row) instead of repeatedly departing from the old anchor; region exits right after an undecided look are no longer swallowed.
+  * **Upload reliability:** `text/html` server responses without a web page are treated as real server answers instead of captive-portal errors; a stopped Android upload job no longer blocks uploads for 60 s; an upload that hit no network retries as soon as connectivity returns.
+  * **Hardened release binaries:** Android AAR internal classes are obfuscated and stripped of `.kt` source names (keeping the public API, `@kotlin.Metadata`, manifest components, `StationaryCheckWorker`, and `WakeReceiver.handle`), Rust panic paths are scrubbed, and the iOS framework is stripped (`~22%` smaller device slice).
+
 ## 0.3.0-beta.4
 
 * **Engine 1.5.5** (was 1.5.4) for Android and iOS (`bf8a763`):

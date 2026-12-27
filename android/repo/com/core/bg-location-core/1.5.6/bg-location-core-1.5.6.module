@@ -3,7 +3,7 @@
   "component": {
     "group": "com.core",
     "module": "bg-location-core",
-    "version": "1.5.5",
+    "version": "1.5.6",
     "attributes": {
       "org.gradle.status": "release"
     }
@@ -33,13 +33,13 @@
       ],
       "files": [
         {
-          "name": "bg-location-core-1.5.5.aar",
-          "url": "bg-location-core-1.5.5.aar",
-          "size": 6677395,
-          "sha512": "922fc32bd1a10ac73eb86de5cdf7d9c639f40d77456a3a164eabafbb6542a7983ce33d1240d8e3551b85b148a3563e5256f1805cba6dc15f6afbd806846e94ab",
-          "sha256": "2c13ecc0454a63f253868df2de43ddff97bad04c27aa9d8cd607e13c113e48c6",
-          "sha1": "121bb343b93e95a2ff9d6633feb15a5f67e90318",
-          "md5": "2c73153b63a0b588beb121061d04caee"
+          "name": "bg-location-core-1.5.6.aar",
+          "url": "bg-location-core-1.5.6.aar",
+          "size": 6534373,
+          "sha512": "53dcd96b65c72ca1922f3a0373c8b7cfd32ee85e050e84d7e8a999256f436366df2fb73aaad0073c141f28f445b3515484a4d61ff4859387e616ff52bbc9600f",
+          "sha256": "37e8f466b5d26cc742196ce4234212550ca0e063b52c171cadcb23d5082b6524",
+          "sha1": "d617bdd394a5b7043b06cc9abc1feaa6ffd0ff69",
+          "md5": "740062e13f6c4254bb36d2fd8932744c"
         }
       ]
     },
@@ -103,13 +103,13 @@
       ],
       "files": [
         {
-          "name": "bg-location-core-1.5.5.aar",
-          "url": "bg-location-core-1.5.5.aar",
-          "size": 6677395,
-          "sha512": "922fc32bd1a10ac73eb86de5cdf7d9c639f40d77456a3a164eabafbb6542a7983ce33d1240d8e3551b85b148a3563e5256f1805cba6dc15f6afbd806846e94ab",
-          "sha256": "2c13ecc0454a63f253868df2de43ddff97bad04c27aa9d8cd607e13c113e48c6",
-          "sha1": "121bb343b93e95a2ff9d6633feb15a5f67e90318",
-          "md5": "2c73153b63a0b588beb121061d04caee"
+          "name": "bg-location-core-1.5.6.aar",
+          "url": "bg-location-core-1.5.6.aar",
+          "size": 6534373,
+          "sha512": "53dcd96b65c72ca1922f3a0373c8b7cfd32ee85e050e84d7e8a999256f436366df2fb73aaad0073c141f28f445b3515484a4d61ff4859387e616ff52bbc9600f",
+          "sha256": "37e8f466b5d26cc742196ce4234212550ca0e063b52c171cadcb23d5082b6524",
+          "sha1": "d617bdd394a5b7043b06cc9abc1feaa6ffd0ff69",
+          "md5": "740062e13f6c4254bb36d2fd8932744c"
         }
       ]
     }
