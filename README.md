@@ -33,7 +33,7 @@ Background location for Flutter on **Android and iOS**. It keeps recording with 
 
 ```yaml
 dependencies:
-  bg_location_core: ^0.3.0-beta.5
+  bg_location_core: ^0.3.0-beta.6
 ```
 
 | | Minimum | Then follow |

@@ -1,3 +1,8 @@
+## 0.3.0-beta.6
+
+* **Engine 1.5.7** (was 1.5.6) for Android and iOS (`8c9f7dc`):
+  * **Android hotfix:** preserves `RuntimeInvisibleAnnotations` (`@JvmField`, `@NotNull`/`@Nullable`) in the R8-minified release AAR so Kotlin/Flutter callers read `LocationRecord` fields directly (`getfield`) instead of hitting `NoSuchMethodError: getUuid()` on relaunch or live fixes.
+
 ## 0.3.0-beta.5
 
 * **Engine 1.5.6** (was 1.5.5) for Android and iOS (`3850096`):

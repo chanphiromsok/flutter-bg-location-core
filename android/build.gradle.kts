@@ -3,7 +3,7 @@ version = "1.0-SNAPSHOT"
 
 // The engine is a prebuilt binary: an AAR in the Maven repository at android/repo, which ships inside the plugin.
 // Replace it with scripts/update-engine.sh, which also updates this version.
-val bgLocationCoreVersion = "1.5.6"
+val bgLocationCoreVersion = "1.5.7"
 val bundledRepo = file("repo")
 check(bundledRepo.resolve("com/core/bg-location-core/$bgLocationCoreVersion").isDirectory) {
     "bg_location_core: engine $bgLocationCoreVersion is missing from $bundledRepo"
