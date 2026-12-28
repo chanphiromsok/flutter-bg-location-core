@@ -15,7 +15,7 @@ define run_on
 	cd example && flutter run $$mode -d "$$id"
 endef
 
-.PHONY: help devices run ios android build build-ios build-ipa build-android build-appbundle check dry-run release
+.PHONY: help devices run ios android build build-ios build-ipa build-android build-appbundle check dry-run release github-release
 
 help: ## Show this list
 	@awk -F':.*## ' '/^[a-z-]+:.*## / { printf "  make %-16s %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
@@ -65,3 +65,19 @@ release: ## Publish the pubspec version to pub.dev and tag it
 	flutter pub publish --force
 	git tag "$(VERSION)"
 	@echo "Published. Push with: git push origin main $(VERSION)"
+
+github-release: ## Create the GitHub release with the example APK (pushes main and the tag)
+	@git rev-parse -q --verify "refs/tags/$(VERSION)" >/dev/null || { echo "No tag $(VERSION). Run make release first."; exit 1; }
+	@git diff --quiet "$(VERSION)" -- lib android ios pubspec.yaml example || { echo "Sources differ from tag $(VERSION). Check out the tag's code first."; exit 1; }
+	@notes="$$(awk -v v="$(VERSION)" '/^## /{p=($$2==v); next} p' CHANGELOG.md)"; \
+	[ -n "$$notes" ] || { echo "CHANGELOG.md has no notes for $(VERSION)."; exit 1; }; \
+	read -r -p "Push main and $(VERSION), and publish the APK on the public GitHub release? [y/N] " ok; [ "$$ok" = y ] || { echo "Cancelled."; exit 1; }; \
+	(cd example && flutter build apk --release) && \
+	apk="example/build/bg_location_core-example-$(VERSION).apk" && \
+	cp example/build/app/outputs/flutter-apk/app-release.apk "$$apk" && \
+	git push origin main "$(VERSION)" && \
+	if gh release view "$(VERSION)" >/dev/null 2>&1; then \
+		gh release upload "$(VERSION)" "$$apk" --clobber; \
+	else \
+		printf '%s\n' "$$notes" | gh release create "$(VERSION)" "$$apk" --verify-tag --title "$(VERSION)" --notes-file - $(if $(findstring -,$(VERSION)),--prerelease); \
+	fi
