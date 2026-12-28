@@ -4,6 +4,8 @@ SHELL := /bin/bash
 
 VERSION := $(shell sed -n 's/^version: *//p' pubspec.yaml)
 DEVICE ?=
+# The engine's source checkout.
+ENGINE ?= ../i-want-to-build-a
 
 # Installs the example app on a picked device and runs it. $(1) is ios, android or any.
 # Simulators cannot run iOS release builds, so they (and Android emulators) get a debug build.
@@ -15,11 +17,18 @@ define run_on
 	cd example && flutter run $$mode -d "$$id"
 endef
 
-.PHONY: help devices run ios android build build-ios build-ipa build-android build-appbundle check dry-run release github-release
+.PHONY: help engine devices run ios android build build-ios build-ipa build-android build-appbundle check dry-run release github-release
 
 help: ## Show this list
 	@awk -F':.*## ' '/^[a-z-]+:.*## / { printf "  make %-16s %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
+	@echo "  After an engine change: make engine android  (or: make engine ios)"
 	@echo "  Add DEVICE=<id or name> to skip the device question."
+
+engine: ## Build the local engine and copy it into the plugin (ENGINE=<path>)
+	@[ -f "$(ENGINE)/Makefile" ] || { echo "No engine at $(ENGINE). Pass ENGINE=<path>."; exit 1; }
+	@[ -z "$$(git -C "$(ENGINE)" status --porcelain)" ] || echo "Note: the engine has uncommitted changes; getBuildInfo() will show only its last commit."
+	$(MAKE) -C "$(ENGINE)" maven flutter-ios-framework
+	scripts/update-engine.sh "$(ENGINE)/modules/android/build/maven-repo" "$(ENGINE)/build/flutter-ios/BgLocationNative.xcframework"
 
 devices: ## List connected devices
 	@flutter devices
