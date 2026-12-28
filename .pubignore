@@ -20,6 +20,7 @@ local.properties
 /example/integration_test/
 /example/test/
 /scripts/
+/Makefile
 /.github/
 /.gitattributes
 /doc/images/
