@@ -43,12 +43,19 @@ class _FakeApi implements BgLocationHostApi {
   Future<void> setConfig(Map<String, Object?> partial) async =>
       lastConfig = partial;
   @override
+  Future<void> resetConfig() async => calls.add('resetConfig');
+  @override
   Future<Map<String, Object?>> getConfig() async => {'stationaryRadius': 30.0};
   @override
   Future<void> setAuthTokens(String? accessToken, String? refreshToken) async =>
       calls.add('tokens:$accessToken:$refreshToken');
   @override
   Future<void> sync() async => calls.add('sync');
+  @override
+  Future<int> retryFailedUploads() async {
+    calls.add('retryFailedUploads');
+    return 4;
+  }
   @override
   Future<List<LocationRecord>> getLocations(int limit, int offset) async {
     calls.add('getLocations:$limit:$offset');
@@ -64,8 +71,18 @@ class _FakeApi implements BgLocationHostApi {
   @override
   Future<void> resetOdometer() async => calls.add('resetOdometer');
   @override
+  Future<StationaryAnchor?> getStationaryAnchor() async =>
+      StationaryAnchor(latitude: 11.55, longitude: 104.91);
+  @override
   Future<void> setForeground(bool isForeground) async =>
       calls.add('fg:$isForeground');
+  @override
+  Future<void> onPermissionsUpdated() async =>
+      calls.add('onPermissionsUpdated');
+  @override
+  Future<bool> hasReducedAccuracy() async => true;
+  @override
+  Future<bool> isBackgroundRefreshAvailable() async => false;
   @override
   Future<bool> isIgnoringBatteryOptimizations() async => false;
   @override
@@ -186,6 +203,17 @@ void main() {
     );
     expect(api.calls, contains('getLocations:10:5'));
     expect(await BgEngine.getConfig(), {'stationaryRadius': 30.0});
+    expect(await BgEngine.retryFailedUploads(), 4);
+    expect(api.calls, contains('retryFailedUploads'));
+    await BgEngine.resetConfig();
+    expect(api.calls, contains('resetConfig'));
+    final anchor = await BgEngine.getStationaryAnchor();
+    expect(anchor?.latitude, 11.55);
+    expect(anchor?.longitude, 104.91);
+    await BgEngine.onPermissionsUpdated();
+    expect(api.calls, contains('onPermissionsUpdated'));
+    expect(await BgEngine.hasReducedAccuracy(), isTrue);
+    expect(await BgEngine.isBackgroundRefreshAvailable(), isFalse);
   });
 
   test('unknown or empty state names mean disabled', () {

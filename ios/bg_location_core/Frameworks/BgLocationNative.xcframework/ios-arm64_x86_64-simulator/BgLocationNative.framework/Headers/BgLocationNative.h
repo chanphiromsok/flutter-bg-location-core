@@ -19,15 +19,20 @@ __attribute__((objc_subclassing_restricted))
 @property (nonatomic, readonly, copy) NSString * _Nonnull state;
 
 - (BOOL)setConfig:(NSDictionary<NSString *, id> * _Nonnull)partial error:(NSError * _Nullable * _Nullable)error;
+- (BOOL)resetConfigAndReturnError:(NSError * _Nullable * _Nullable)error;
 - (NSDictionary<NSString *, id> * _Nonnull)config;
 - (BOOL)setAuthTokensWithAccessToken:(NSString * _Nullable)accessToken refreshToken:(NSString * _Nullable)refreshToken error:(NSError * _Nullable * _Nullable)error;
 
 - (BOOL)syncAndReturnError:(NSError * _Nullable * _Nullable)error;
+- (NSNumber * _Nullable)retryFailedUploadsAndReturnError:(NSError * _Nullable * _Nullable)error;
 - (NSArray<NSDictionary<NSString *, id> *> * _Nullable)locationsWithLimit:(NSInteger)limit offset:(NSInteger)offset error:(NSError * _Nullable * _Nullable)error;
 @property (nonatomic, readonly) NSInteger count;
 - (NSNumber * _Nullable)destroyLocationsAndReturnError:(NSError * _Nullable * _Nullable)error;
 @property (nonatomic, readonly) double odometer;
 - (BOOL)resetOdometerAndReturnError:(NSError * _Nullable * _Nullable)error;
+@property (nonatomic, readonly, copy) NSArray<NSNumber *> * _Nullable stationaryAnchor;
+@property (nonatomic, readonly) BOOL hasReducedAccuracy;
+@property (nonatomic, readonly) BOOL isBackgroundRefreshAvailable;
 
 - (nonnull instancetype)init NS_UNAVAILABLE;
 

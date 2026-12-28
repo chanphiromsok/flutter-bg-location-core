@@ -221,6 +221,21 @@ class OemPowerGuidance {
   String instructions;
 }
 
+/// Coordinates of the current parked (stationary) anchor.
+class StationaryAnchor {
+  /// Creates a stationary anchor at [latitude], [longitude].
+  StationaryAnchor({
+    required this.latitude,
+    required this.longitude,
+  });
+
+  /// Latitude in degrees.
+  double latitude;
+
+  /// Longitude in degrees.
+  double longitude;
+}
+
 /// Version and git commit baked into the native engine at build time.
 class EngineBuildInfo {
   /// Creates native engine build metadata.
@@ -262,6 +277,9 @@ abstract class BgLocationHostApi {
   /// Merges a partial update; a null value resets that key to its default.
   void setConfig(Map<String, Object?> partial);
 
+  /// Resets all config keys back to their defaults.
+  void resetConfig();
+
   /// The full config in effect.
   Map<String, Object?> getConfig();
 
@@ -270,6 +288,10 @@ abstract class BgLocationHostApi {
 
   /// Uploads stored locations now.
   void sync();
+
+  /// Moves permanently failed (quarantined) fixes back into the upload queue, triggers a sync,
+  /// and returns how many fixes were requeued.
+  int retryFailedUploads();
 
   /// Stored locations, newest first, in pages of [limit] from [offset].
   List<LocationRecord> getLocations(int limit, int offset);
@@ -286,8 +308,22 @@ abstract class BgLocationHostApi {
   /// Resets the odometer to zero.
   void resetOdometer();
 
+  /// Coordinates of the current parked anchor, or `null` when moving or disabled.
+  StationaryAnchor? getStationaryAnchor();
+
   /// Tell the engine whether the app is in the foreground (also tracked natively).
   void setForeground(bool isForeground);
+
+  /// Notifies the engine after runtime permissions change (Android: re-arms geofences & activity
+  /// recognition without restarting; no-op on iOS).
+  void onPermissionsUpdated();
+
+  /// Whether the user disabled Precise Location on iOS (`false` on Android).
+  bool hasReducedAccuracy();
+
+  /// Whether iOS Background App Refresh is enabled (`true` on Android; use
+  /// [getBackgroundPowerStatus] on Android).
+  bool isBackgroundRefreshAvailable();
 
   /// Whether the app is exempt from battery optimisation (true = tracking is not throttled).
   bool isIgnoringBatteryOptimizations();

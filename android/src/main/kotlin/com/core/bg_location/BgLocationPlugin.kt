@@ -122,12 +122,16 @@ class BgLocationPlugin :
 
     override fun setConfig(partial: Map<String, Any?>) = engine().setConfig(Wire.toEngineMap(partial))
 
+    override fun resetConfig() = engine().resetConfig()
+
     @Suppress("UNCHECKED_CAST")
     override fun getConfig(): Map<String, Any?> = Wire.sanitize(engine().getConfig().asMap()) as Map<String, Any?>
 
     override fun setAuthTokens(accessToken: String?, refreshToken: String?) = engine().setAuthTokens(accessToken, refreshToken)
 
     override fun sync() = engine().sync()
+
+    override fun retryFailedUploads(): Long = engine().requeueQuarantined().toLong()
 
     override fun getLocations(limit: Long, offset: Long): List<LocationRecord> =
         engine().getLocations(limit.toInt(), offset.toInt()).mapNotNull { it?.let(Wire::record) }
@@ -140,7 +144,16 @@ class BgLocationPlugin :
 
     override fun resetOdometer() = engine().resetOdometer()
 
+    override fun getStationaryAnchor(): StationaryAnchor? =
+        engine().getStationaryAnchor()?.takeIf { it.size >= 2 }?.let { StationaryAnchor(it[0], it[1]) }
+
     override fun setForeground(isForeground: Boolean) = engine().setForeground(isForeground)
+
+    override fun onPermissionsUpdated() = engine().onPermissionsUpdated()
+
+    override fun hasReducedAccuracy(): Boolean = false
+
+    override fun isBackgroundRefreshAvailable(): Boolean = true
 
     // The battery checks go to [BackgroundPower], which works without starting the engine.
 

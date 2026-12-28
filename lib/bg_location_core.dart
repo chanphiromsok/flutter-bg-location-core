@@ -25,6 +25,7 @@ export 'src/messages.g.dart'
         NotificationActionEvent,
         OemPowerGuidance,
         StateChangeEvent,
+        StationaryAnchor,
         StillFixEvent,
         SyncEvent;
 
@@ -118,6 +119,9 @@ abstract final class BgEngine {
   static Future<void> setConfig(Map<String, Object?> partial) =>
       _api.setConfig(partial);
 
+  /// Resets every config key back to its default.
+  static Future<void> resetConfig() => _api.resetConfig();
+
   /// The full config in effect.
   static Future<Map<String, Object?>> getConfig() => _api.getConfig();
 
@@ -129,6 +133,10 @@ abstract final class BgEngine {
 
   /// Uploads the stored locations now.
   static Future<void> sync() => _api.sync();
+
+  /// Moves permanently failed (quarantined) uploads back into the active queue, triggers a sync,
+  /// and returns how many fixes were requeued.
+  static Future<int> retryFailedUploads() => _api.retryFailedUploads();
 
   /// Stored locations, **newest first**, in pages of [limit] starting at [offset].
   static Future<List<LocationRecord>> getLocations({
@@ -148,9 +156,25 @@ abstract final class BgEngine {
   /// Resets the odometer to zero.
   static Future<void> resetOdometer() => _api.resetOdometer();
 
+  /// Coordinates of the current parked anchor, or `null` when moving or disabled.
+  static Future<StationaryAnchor?> getStationaryAnchor() =>
+      _api.getStationaryAnchor();
+
   /// Tells the engine whether the app is in the foreground (it also tracks this natively).
   static Future<void> setForeground(bool isForeground) =>
       _api.setForeground(isForeground);
+
+  /// Tells a running engine that runtime permissions changed so Android can immediately re-arm
+  /// geofences and activity recognition without calling [stop] and [start]. No-op on iOS.
+  static Future<void> onPermissionsUpdated() => _api.onPermissionsUpdated();
+
+  /// Whether the user disabled Precise Location on iOS (`false` on Android).
+  static Future<bool> hasReducedAccuracy() => _api.hasReducedAccuracy();
+
+  /// Whether iOS Background App Refresh is enabled (`true` on Android; check
+  /// [getBackgroundPowerStatus] on Android).
+  static Future<bool> isBackgroundRefreshAvailable() =>
+      _api.isBackgroundRefreshAvailable();
 
   /// Whether the app is exempt from battery optimisation (Android). When it is not, the system
   /// may throttle tracking in the background. Always `true` on iOS, which has no such setting.

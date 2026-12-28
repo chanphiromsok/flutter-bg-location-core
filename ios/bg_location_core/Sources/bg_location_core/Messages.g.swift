@@ -775,6 +775,50 @@ struct OemPowerGuidance: Hashable, CustomStringConvertible {
   }
 }
 
+/// Coordinates of the current parked (stationary) anchor.
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct StationaryAnchor: Hashable, CustomStringConvertible {
+  /// Latitude in degrees.
+  var latitude: Double
+  /// Longitude in degrees.
+  var longitude: Double
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> StationaryAnchor? {
+    let latitude = pigeonVar_list[0] as! Double
+    let longitude = pigeonVar_list[1] as! Double
+
+    return StationaryAnchor(
+      latitude: latitude,
+      longitude: longitude
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      latitude,
+      longitude,
+    ]
+  }
+  static func == (lhs: StationaryAnchor, rhs: StationaryAnchor) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.latitude, rhs.latitude) && MessagesPigeonInternal.deepEquals(lhs.longitude, rhs.longitude)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("StationaryAnchor")
+    MessagesPigeonInternal.deepHash(value: latitude, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: longitude, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "StationaryAnchor(latitude: \(String(describing: latitude)), longitude: \(String(describing: longitude)))"
+  }
+}
+
 /// Version and git commit baked into the native engine at build time.
 ///
 /// Generated class from Pigeon that represents data sent in messages.
@@ -853,6 +897,8 @@ private class MessagesPigeonCodecReader: FlutterStandardReader {
     case 140:
       return OemPowerGuidance.fromList(self.readValue() as! [Any?])
     case 141:
+      return StationaryAnchor.fromList(self.readValue() as! [Any?])
+    case 142:
       return EngineBuildInfo.fromList(self.readValue() as! [Any?])
     default:
       return super.readValue(ofType: type)
@@ -898,8 +944,11 @@ private class MessagesPigeonCodecWriter: FlutterStandardWriter {
     } else if let value = value as? OemPowerGuidance {
       super.writeByte(140)
       super.writeValue(value.toList())
-    } else if let value = value as? EngineBuildInfo {
+    } else if let value = value as? StationaryAnchor {
       super.writeByte(141)
+      super.writeValue(value.toList())
+    } else if let value = value as? EngineBuildInfo {
+      super.writeByte(142)
       super.writeValue(value.toList())
     } else {
       super.writeValue(value)
@@ -940,12 +989,17 @@ protocol BgLocationHostApi {
   func getState() throws -> String
   /// Merges a partial update; a null value resets that key to its default.
   func setConfig(partial: [String: Any?]) throws
+  /// Resets all config keys back to their defaults.
+  func resetConfig() throws
   /// The full config in effect.
   func getConfig() throws -> [String: Any?]
   /// Sets the tokens used to upload (and refresh).
   func setAuthTokens(accessToken: String?, refreshToken: String?) throws
   /// Uploads stored locations now.
   func sync() throws
+  /// Moves permanently failed (quarantined) fixes back into the upload queue, triggers a sync,
+  /// and returns how many fixes were requeued.
+  func retryFailedUploads() throws -> Int64
   /// Stored locations, newest first, in pages of [limit] from [offset].
   func getLocations(limit: Int64, offset: Int64) throws -> [LocationRecord]
   /// How many locations are stored.
@@ -956,8 +1010,18 @@ protocol BgLocationHostApi {
   func getOdometer() throws -> Double
   /// Resets the odometer to zero.
   func resetOdometer() throws
+  /// Coordinates of the current parked anchor, or `null` when moving or disabled.
+  func getStationaryAnchor() throws -> StationaryAnchor?
   /// Tell the engine whether the app is in the foreground (also tracked natively).
   func setForeground(isForeground: Bool) throws
+  /// Notifies the engine after runtime permissions change (Android: re-arms geofences & activity
+  /// recognition without restarting; no-op on iOS).
+  func onPermissionsUpdated() throws
+  /// Whether the user disabled Precise Location on iOS (`false` on Android).
+  func hasReducedAccuracy() throws -> Bool
+  /// Whether iOS Background App Refresh is enabled (`true` on Android; use
+  /// [getBackgroundPowerStatus] on Android).
+  func isBackgroundRefreshAvailable() throws -> Bool
   /// Whether the app is exempt from battery optimisation (true = tracking is not throttled).
   func isIgnoringBatteryOptimizations() throws -> Bool
   /// Opens the system screen where the user can exempt the app from battery optimisation.
@@ -1071,6 +1135,20 @@ class BgLocationHostApiSetup {
     } else {
       setConfigChannel.setMessageHandler(nil)
     }
+    /// Resets all config keys back to their defaults.
+    let resetConfigChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.bg_location_core.BgLocationHostApi.resetConfig\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      resetConfigChannel.setMessageHandler { _, reply in
+        do {
+          try api.resetConfig()
+          reply(wrapResult(nil))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      resetConfigChannel.setMessageHandler(nil)
+    }
     /// The full config in effect.
     let getConfigChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.bg_location_core.BgLocationHostApi.getConfig\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
@@ -1115,6 +1193,21 @@ class BgLocationHostApiSetup {
       }
     } else {
       syncChannel.setMessageHandler(nil)
+    }
+    /// Moves permanently failed (quarantined) fixes back into the upload queue, triggers a sync,
+    /// and returns how many fixes were requeued.
+    let retryFailedUploadsChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.bg_location_core.BgLocationHostApi.retryFailedUploads\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      retryFailedUploadsChannel.setMessageHandler { _, reply in
+        do {
+          let result = try api.retryFailedUploads()
+          reply(wrapResult(result))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      retryFailedUploadsChannel.setMessageHandler(nil)
     }
     /// Stored locations, newest first, in pages of [limit] from [offset].
     let getLocationsChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.bg_location_core.BgLocationHostApi.getLocations\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
@@ -1189,6 +1282,20 @@ class BgLocationHostApiSetup {
     } else {
       resetOdometerChannel.setMessageHandler(nil)
     }
+    /// Coordinates of the current parked anchor, or `null` when moving or disabled.
+    let getStationaryAnchorChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.bg_location_core.BgLocationHostApi.getStationaryAnchor\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      getStationaryAnchorChannel.setMessageHandler { _, reply in
+        do {
+          let result = try api.getStationaryAnchor()
+          reply(wrapResult(result))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      getStationaryAnchorChannel.setMessageHandler(nil)
+    }
     /// Tell the engine whether the app is in the foreground (also tracked natively).
     let setForegroundChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.bg_location_core.BgLocationHostApi.setForeground\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
@@ -1204,6 +1311,50 @@ class BgLocationHostApiSetup {
       }
     } else {
       setForegroundChannel.setMessageHandler(nil)
+    }
+    /// Notifies the engine after runtime permissions change (Android: re-arms geofences & activity
+    /// recognition without restarting; no-op on iOS).
+    let onPermissionsUpdatedChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.bg_location_core.BgLocationHostApi.onPermissionsUpdated\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      onPermissionsUpdatedChannel.setMessageHandler { _, reply in
+        do {
+          try api.onPermissionsUpdated()
+          reply(wrapResult(nil))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      onPermissionsUpdatedChannel.setMessageHandler(nil)
+    }
+    /// Whether the user disabled Precise Location on iOS (`false` on Android).
+    let hasReducedAccuracyChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.bg_location_core.BgLocationHostApi.hasReducedAccuracy\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      hasReducedAccuracyChannel.setMessageHandler { _, reply in
+        do {
+          let result = try api.hasReducedAccuracy()
+          reply(wrapResult(result))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      hasReducedAccuracyChannel.setMessageHandler(nil)
+    }
+    /// Whether iOS Background App Refresh is enabled (`true` on Android; use
+    /// [getBackgroundPowerStatus] on Android).
+    let isBackgroundRefreshAvailableChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.bg_location_core.BgLocationHostApi.isBackgroundRefreshAvailable\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      isBackgroundRefreshAvailableChannel.setMessageHandler { _, reply in
+        do {
+          let result = try api.isBackgroundRefreshAvailable()
+          reply(wrapResult(result))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      isBackgroundRefreshAvailableChannel.setMessageHandler(nil)
     }
     /// Whether the app is exempt from battery optimisation (true = tracking is not throttled).
     let isIgnoringBatteryOptimizationsChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.bg_location_core.BgLocationHostApi.isIgnoringBatteryOptimizations\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)

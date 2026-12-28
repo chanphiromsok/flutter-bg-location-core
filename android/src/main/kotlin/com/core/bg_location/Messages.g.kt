@@ -810,6 +810,53 @@ data class OemPowerGuidance (
 }
 
 /**
+ * Coordinates of the current parked (stationary) anchor.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class StationaryAnchor (
+  /** Latitude in degrees. */
+  val latitude: Double,
+  /** Longitude in degrees. */
+  val longitude: Double
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): StationaryAnchor {
+      val latitude = pigeonVar_list[0] as Double
+      val longitude = pigeonVar_list[1] as Double
+      return StationaryAnchor(latitude, longitude)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      latitude,
+      longitude,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as StationaryAnchor
+    return MessagesPigeonUtils.deepEquals(this.latitude, other.latitude) && MessagesPigeonUtils.deepEquals(this.longitude, other.longitude)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.latitude)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.longitude)
+    return result
+  }
+  override fun toString(): String {
+    return "StationaryAnchor(latitude=$latitude, longitude=$longitude)"
+  }
+}
+
+/**
  * Version and git commit baked into the native engine at build time.
  *
  * Generated class from Pigeon that represents data sent in messages.
@@ -925,6 +972,11 @@ private open class MessagesPigeonCodec : StandardMessageCodec() {
       }
       141.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
+          StationaryAnchor.fromList(it)
+        }
+      }
+      142.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
           EngineBuildInfo.fromList(it)
         }
       }
@@ -981,8 +1033,12 @@ private open class MessagesPigeonCodec : StandardMessageCodec() {
         stream.write(140)
         writeValue(stream, value.toList())
       }
-      is EngineBuildInfo -> {
+      is StationaryAnchor -> {
         stream.write(141)
+        writeValue(stream, value.toList())
+      }
+      is EngineBuildInfo -> {
+        stream.write(142)
         writeValue(stream, value.toList())
       }
       else -> super.writeValue(stream, value)
@@ -1013,12 +1069,19 @@ interface BgLocationHostApi {
   fun getState(): String
   /** Merges a partial update; a null value resets that key to its default. */
   fun setConfig(partial: Map<String, Any?>)
+  /** Resets all config keys back to their defaults. */
+  fun resetConfig()
   /** The full config in effect. */
   fun getConfig(): Map<String, Any?>
   /** Sets the tokens used to upload (and refresh). */
   fun setAuthTokens(accessToken: String?, refreshToken: String?)
   /** Uploads stored locations now. */
   fun sync()
+  /**
+   * Moves permanently failed (quarantined) fixes back into the upload queue, triggers a sync,
+   * and returns how many fixes were requeued.
+   */
+  fun retryFailedUploads(): Long
   /** Stored locations, newest first, in pages of [limit] from [offset]. */
   fun getLocations(limit: Long, offset: Long): List<LocationRecord>
   /** How many locations are stored. */
@@ -1029,8 +1092,22 @@ interface BgLocationHostApi {
   fun getOdometer(): Double
   /** Resets the odometer to zero. */
   fun resetOdometer()
+  /** Coordinates of the current parked anchor, or `null` when moving or disabled. */
+  fun getStationaryAnchor(): StationaryAnchor?
   /** Tell the engine whether the app is in the foreground (also tracked natively). */
   fun setForeground(isForeground: Boolean)
+  /**
+   * Notifies the engine after runtime permissions change (Android: re-arms geofences & activity
+   * recognition without restarting; no-op on iOS).
+   */
+  fun onPermissionsUpdated()
+  /** Whether the user disabled Precise Location on iOS (`false` on Android). */
+  fun hasReducedAccuracy(): Boolean
+  /**
+   * Whether iOS Background App Refresh is enabled (`true` on Android; use
+   * [getBackgroundPowerStatus] on Android).
+   */
+  fun isBackgroundRefreshAvailable(): Boolean
   /** Whether the app is exempt from battery optimisation (true = tracking is not throttled). */
   fun isIgnoringBatteryOptimizations(): Boolean
   /** Opens the system screen where the user can exempt the app from battery optimisation. */
@@ -1158,6 +1235,22 @@ interface BgLocationHostApi {
         }
       }
       run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.bg_location_core.BgLocationHostApi.resetConfig$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              api.resetConfig()
+              listOf(null)
+            } catch (exception: Throwable) {
+              MessagesPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
         val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.bg_location_core.BgLocationHostApi.getConfig$separatedMessageChannelSuffix", codec)
         if (api != null) {
           channel.setMessageHandler { _, reply ->
@@ -1198,6 +1291,21 @@ interface BgLocationHostApi {
             val wrapped: List<Any?> = try {
               api.sync()
               listOf(null)
+            } catch (exception: Throwable) {
+              MessagesPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.bg_location_core.BgLocationHostApi.retryFailedUploads$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              listOf(api.retryFailedUploads())
             } catch (exception: Throwable) {
               MessagesPigeonUtils.wrapError(exception)
             }
@@ -1287,6 +1395,21 @@ interface BgLocationHostApi {
         }
       }
       run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.bg_location_core.BgLocationHostApi.getStationaryAnchor$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              listOf(api.getStationaryAnchor())
+            } catch (exception: Throwable) {
+              MessagesPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
         val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.bg_location_core.BgLocationHostApi.setForeground$separatedMessageChannelSuffix", codec)
         if (api != null) {
           channel.setMessageHandler { message, reply ->
@@ -1295,6 +1418,52 @@ interface BgLocationHostApi {
             val wrapped: List<Any?> = try {
               api.setForeground(isForegroundArg)
               listOf(null)
+            } catch (exception: Throwable) {
+              MessagesPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.bg_location_core.BgLocationHostApi.onPermissionsUpdated$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              api.onPermissionsUpdated()
+              listOf(null)
+            } catch (exception: Throwable) {
+              MessagesPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.bg_location_core.BgLocationHostApi.hasReducedAccuracy$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              listOf(api.hasReducedAccuracy())
+            } catch (exception: Throwable) {
+              MessagesPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.bg_location_core.BgLocationHostApi.isBackgroundRefreshAvailable$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              listOf(api.isBackgroundRefreshAvailable())
             } catch (exception: Throwable) {
               MessagesPigeonUtils.wrapError(exception)
             }

@@ -71,6 +71,8 @@ extension BgLocationPlugin: BgLocationHostApi {
     try forward { try engine.setConfig(Wire.settings(partial)) }
   }
 
+  func resetConfig() throws { try forward { try engine.resetConfig() } }
+
   func getConfig() throws -> [String: Any?] { engine.config() }
 
   func setAuthTokens(accessToken: String?, refreshToken: String?) throws {
@@ -78,6 +80,10 @@ extension BgLocationPlugin: BgLocationHostApi {
   }
 
   func sync() throws { try forward { try engine.sync() } }
+
+  func retryFailedUploads() throws -> Int64 {
+    try forward { try engine.retryFailedUploads().int64Value }
+  }
 
   func getLocations(limit: Int64, offset: Int64) throws -> [LocationRecord] {
     try forward { try engine.locations(withLimit: Int(limit), offset: Int(offset)).compactMap(Wire.record) }
@@ -91,8 +97,20 @@ extension BgLocationPlugin: BgLocationHostApi {
 
   func resetOdometer() throws { try forward { try engine.resetOdometer() } }
 
+  func getStationaryAnchor() throws -> StationaryAnchor? {
+    guard let coords = engine.stationaryAnchor, coords.count >= 2 else { return nil }
+    return StationaryAnchor(latitude: coords[0].doubleValue, longitude: coords[1].doubleValue)
+  }
+
   /// Nothing to do: the engine follows the app's own notifications.
   func setForeground(isForeground: Bool) throws {}
+
+  /// Core Location delivers authorization changes natively.
+  func onPermissionsUpdated() throws {}
+
+  func hasReducedAccuracy() throws -> Bool { engine.hasReducedAccuracy }
+
+  func isBackgroundRefreshAvailable() throws -> Bool { engine.isBackgroundRefreshAvailable }
 
   /// iOS has no such list.
   func isIgnoringBatteryOptimizations() throws -> Bool { true }

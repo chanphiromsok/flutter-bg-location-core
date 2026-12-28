@@ -1,3 +1,14 @@
+## 0.3.0-beta.8
+
+* **New `BgEngine` methods:**
+  * `resetConfig()` puts every config key back to its default.
+  * `retryFailedUploads()` moves permanently failed (quarantined) uploads back into the queue, starts a sync and returns how many there were.
+  * `getStationaryAnchor()` returns the parked position as a `StationaryAnchor`, or `null` when moving or disabled.
+  * `onPermissionsUpdated()` tells a running Android engine that permissions changed, so geofences and activity recognition are set up again without `stop` and `start`. Does nothing on iOS.
+  * `hasReducedAccuracy()` reports that Precise Location is off (iOS). Always `false` on Android.
+  * `isBackgroundRefreshAvailable()` reports whether Background App Refresh is on (iOS). Always `true` on Android.
+* **Engine 1.5.7 rebuilt** from `f15a2d0` for Android and iOS, to expose the methods above. The version number is unchanged; `BgEngine.getBuildInfo()` shows the commit.
+
 ## 0.3.0-beta.7
 
 * **Direct Android battery exemption helper:** added `BgEngine.requestIgnoreBatteryOptimizations()` to open Android's one-tap "Let app always run in background?" system dialog when the host app declares `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` and is not already exempt (returns `false` safely without throwing when omitted, already exempt, or on iOS; the plugin manifest does not declare the permission).

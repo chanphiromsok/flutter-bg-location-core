@@ -792,6 +792,59 @@ class OemPowerGuidance {
   }
 }
 
+/// Coordinates of the current parked (stationary) anchor.
+class StationaryAnchor {
+  StationaryAnchor({
+    required this.latitude,
+    required this.longitude,
+  });
+
+  /// Latitude in degrees.
+  double latitude;
+
+  /// Longitude in degrees.
+  double longitude;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      latitude,
+      longitude,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static StationaryAnchor decode(Object result) {
+    result as List<Object?>;
+    return StationaryAnchor(
+      latitude: result[0]! as double,
+      longitude: result[1]! as double,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! StationaryAnchor || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(latitude, other.latitude) && _deepEquals(longitude, other.longitude);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'StationaryAnchor(latitude: $latitude, longitude: $longitude)';
+  }
+}
+
 /// Version and git commit baked into the native engine at build time.
 class EngineBuildInfo {
   EngineBuildInfo({
@@ -895,8 +948,11 @@ class _PigeonCodec extends StandardMessageCodec {
     }    else if (value is OemPowerGuidance) {
       buffer.putUint8(140);
       writeValue(buffer, value.encode());
-    }    else if (value is EngineBuildInfo) {
+    }    else if (value is StationaryAnchor) {
       buffer.putUint8(141);
+      writeValue(buffer, value.encode());
+    }    else if (value is EngineBuildInfo) {
+      buffer.putUint8(142);
       writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
@@ -931,6 +987,8 @@ class _PigeonCodec extends StandardMessageCodec {
       case 140:
         return OemPowerGuidance.decode(readValue(buffer)!);
       case 141:
+        return StationaryAnchor.decode(readValue(buffer)!);
+      case 142:
         return EngineBuildInfo.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
@@ -1069,6 +1127,24 @@ class BgLocationHostApi {
     ;
   }
 
+  /// Resets all config keys back to their defaults.
+  Future<void> resetConfig() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.bg_location_core.BgLocationHostApi.resetConfig$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+  }
+
   /// The full config in effect.
   Future<Map<String, Object?>> getConfig() async {
     final pigeonVar_channelName = 'dev.flutter.pigeon.bg_location_core.BgLocationHostApi.getConfig$pigeonVar_messageChannelSuffix';
@@ -1122,6 +1198,26 @@ class BgLocationHostApi {
         isNullValid: true,
     )
     ;
+  }
+
+  /// Moves permanently failed (quarantined) fixes back into the upload queue, triggers a sync,
+  /// and returns how many fixes were requeued.
+  Future<int> retryFailedUploads() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.bg_location_core.BgLocationHostApi.retryFailedUploads$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as int;
   }
 
   /// Stored locations, newest first, in pages of [limit] from [offset].
@@ -1218,6 +1314,25 @@ class BgLocationHostApi {
     ;
   }
 
+  /// Coordinates of the current parked anchor, or `null` when moving or disabled.
+  Future<StationaryAnchor?> getStationaryAnchor() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.bg_location_core.BgLocationHostApi.getStationaryAnchor$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+    return pigeonVar_replyValue as StationaryAnchor?;
+  }
+
   /// Tell the engine whether the app is in the foreground (also tracked natively).
   Future<void> setForeground(bool isForeground) async {
     final pigeonVar_channelName = 'dev.flutter.pigeon.bg_location_core.BgLocationHostApi.setForeground$pigeonVar_messageChannelSuffix';
@@ -1234,6 +1349,64 @@ class BgLocationHostApi {
         isNullValid: true,
     )
     ;
+  }
+
+  /// Notifies the engine after runtime permissions change (Android: re-arms geofences & activity
+  /// recognition without restarting; no-op on iOS).
+  Future<void> onPermissionsUpdated() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.bg_location_core.BgLocationHostApi.onPermissionsUpdated$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+  }
+
+  /// Whether the user disabled Precise Location on iOS (`false` on Android).
+  Future<bool> hasReducedAccuracy() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.bg_location_core.BgLocationHostApi.hasReducedAccuracy$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as bool;
+  }
+
+  /// Whether iOS Background App Refresh is enabled (`true` on Android; use
+  /// [getBackgroundPowerStatus] on Android).
+  Future<bool> isBackgroundRefreshAvailable() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.bg_location_core.BgLocationHostApi.isBackgroundRefreshAvailable$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as bool;
   }
 
   /// Whether the app is exempt from battery optimisation (true = tracking is not throttled).
