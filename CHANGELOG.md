@@ -1,3 +1,9 @@
+## 0.3.0-beta.9
+
+* **New setting `keepAwakeOnWifi` (Android, on by default):** keeps the phone awake while a trip is on Wi-Fi and GPS is off. Without it, Android could sleep through the start of a ride until it noticed that Wi-Fi was gone. Turn it off with `BgEngine.setConfig({'keepAwakeOnWifi': false})`. iOS accepts and ignores it.
+* **Engine 1.5.7 rebuilt** from `2da6e36` for Android and iOS. It also notices more rides that start after a short stop, and ends its GPS checks after a stop within 15 minutes. The version number is unchanged; `BgEngine.getBuildInfo()` shows the commit.
+* **Example app:** a **Keep awake on Wi-Fi** switch in Settings.
+
 ## 0.3.0-beta.8
 
 * **New `BgEngine` methods:**

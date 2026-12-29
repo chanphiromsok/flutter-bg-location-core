@@ -37,6 +37,7 @@ void main() {
                   'enableActivityRecognition': true,
                   'enableSignificantMotion': true,
                   'directGps': false,
+                  'keepAwakeOnWifi': true,
                   'preventSuspend': true,
                   'disableStopDetection': false,
                   'stopOnTerminate': false,
@@ -164,6 +165,8 @@ void main() {
     await tester.tap(find.text('Stop on terminate'));
     await tester.ensureVisible(find.text('Direct GPS (high-accuracy trips)'));
     await tester.tap(find.text('Direct GPS (high-accuracy trips)'));
+    await tester.ensureVisible(find.text('Keep awake on Wi-Fi'));
+    await tester.tap(find.text('Keep awake on Wi-Fi'));
     await tester.pump();
 
     await tester.tap(find.text('SAVE CHANGES'));
@@ -175,6 +178,7 @@ void main() {
       'disableStopDetection': true,
       'stopOnTerminate': true,
       'directGps': true,
+      'keepAwakeOnWifi': false,
     });
   });
 
@@ -182,6 +186,7 @@ void main() {
     await open(tester, isAndroid: false, onSave: (_) async {});
     expect(find.text('Significant motion (sns_smd)'), findsNothing);
     expect(find.text('Direct GPS (high-accuracy trips)'), findsNothing);
+    expect(find.text('Keep awake on Wi-Fi'), findsNothing);
   });
 
   testWidgets('reset, upload now, and confirmed clear locations work', (

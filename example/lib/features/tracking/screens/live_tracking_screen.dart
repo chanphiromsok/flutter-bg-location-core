@@ -431,6 +431,7 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen>
     ..._firstConfig,
     'enableSignificantMotion': true,
     'directGps': false,
+    'keepAwakeOnWifi': true,
     'preventSuspend': true,
     'disableStopDetection': false,
     'stopOnTerminate': false,
