@@ -53,6 +53,7 @@ String reportHeader(Map<String, Object?> config, {String? buildInfo}) {
     'preventSuspend',
     'directGps',
     'keepAwakeOnWifi',
+    'preferGpsOverNetwork',
     'enableActivityRecognition',
     'disableStopDetection',
     'stopOnTerminate',

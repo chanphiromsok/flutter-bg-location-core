@@ -54,7 +54,8 @@ class SettingsSheet extends StatefulWidget {
   final Future<List<PermissionState>> Function() permissions;
   final Future<void> Function() onOpenPhoneSettings;
 
-  /// Shows Android-only engine switches (`enableSignificantMotion`, `directGps`, `keepAwakeOnWifi`).
+  /// Shows Android-only engine switches (`enableSignificantMotion`, `directGps`, `keepAwakeOnWifi`,
+  /// `preferGpsOverNetwork`).
   final bool isAndroid;
 
   /// Number of points currently stored in the engine's outbox.
@@ -259,6 +260,11 @@ class _SettingsSheetState extends State<SettingsSheet> {
                         title: 'Keep awake on Wi-Fi',
                         value: _value('keepAwakeOnWifi') != false,
                         onChanged: (on) => _set('keepAwakeOnWifi', on),
+                      ),
+                      _SwitchRow(
+                        title: 'Trust GPS over Wi-Fi location',
+                        value: _value('preferGpsOverNetwork') != false,
+                        onChanged: (on) => _set('preferGpsOverNetwork', on),
                       ),
                     ],
                     _SwitchRow(

@@ -38,6 +38,7 @@ void main() {
                   'enableSignificantMotion': true,
                   'directGps': false,
                   'keepAwakeOnWifi': true,
+                  'preferGpsOverNetwork': true,
                   'preventSuspend': true,
                   'disableStopDetection': false,
                   'stopOnTerminate': false,
@@ -167,6 +168,8 @@ void main() {
     await tester.tap(find.text('Direct GPS (high-accuracy trips)'));
     await tester.ensureVisible(find.text('Keep awake on Wi-Fi'));
     await tester.tap(find.text('Keep awake on Wi-Fi'));
+    await tester.ensureVisible(find.text('Trust GPS over Wi-Fi location'));
+    await tester.tap(find.text('Trust GPS over Wi-Fi location'));
     await tester.pump();
 
     await tester.tap(find.text('SAVE CHANGES'));
@@ -179,6 +182,7 @@ void main() {
       'stopOnTerminate': true,
       'directGps': true,
       'keepAwakeOnWifi': false,
+      'preferGpsOverNetwork': false,
     });
   });
 
@@ -187,6 +191,7 @@ void main() {
     expect(find.text('Significant motion (sns_smd)'), findsNothing);
     expect(find.text('Direct GPS (high-accuracy trips)'), findsNothing);
     expect(find.text('Keep awake on Wi-Fi'), findsNothing);
+    expect(find.text('Trust GPS over Wi-Fi location'), findsNothing);
   });
 
   testWidgets('reset, upload now, and confirmed clear locations work', (

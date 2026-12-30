@@ -1,3 +1,12 @@
+## 0.3.0-beta.10
+
+* **New setting `preferGpsOverNetwork` (Android, on by default):** a Wi-Fi or cell position far from where GPS last saw the phone is no longer saved until something backs it. Such a position can be more than a kilometre wrong and still claim 20 m, which drew a jump and could move the parked spot. After a real move that the app did not see, the first point can be saved a little later. Turn it off with `BgEngine.setConfig({'preferGpsOverNetwork': false})`. iOS accepts and ignores it.
+* **Fixed (Android and iOS):** the distance no longer goes back when the system kills the app during a trip. It is now saved together with every point.
+* **Less work on Android while Dart does not listen:** the engine no longer builds an event for every point and every finished upload. Points are saved and uploaded as before. With `debug`, `enableHeadless` or (for uploads) `refreshUrl` on, nothing changes.
+* **Engine 1.5.8** for Android and iOS.
+* **Docs:** the real limits of `httpTimeoutMs`: a request ends after at most 15 s with the app open, and 10 s (Android) or 8 s (iOS) in the background.
+* **Example app:** a **Trust GPS over Wi-Fi location** switch in Settings, and the ride stays on the map after the phone killed the app.
+
 ## 0.3.0-beta.9
 
 * **New setting `keepAwakeOnWifi` (Android, on by default):** keeps the phone awake while a trip is on Wi-Fi and GPS is off. Without it, Android could sleep through the start of a ride until it noticed that Wi-Fi was gone. Turn it off with `BgEngine.setConfig({'keepAwakeOnWifi': false})`. iOS accepts and ignores it.
