@@ -1,3 +1,9 @@
+## 0.3.0-beta.11
+
+* **Fixed (Android):** some trips were noticed late. When the motion sensor woke a parked phone and GPS answered with a good point away from the parked spot, that point could be dropped as a mistake, and the next look at GPS came about 20 seconds later. The engine now asks GPS again at once. The trip starts only when a second point agrees, and the first point is kept as its start. A parked phone that gets many bad GPS points can use a few more GPS looks than before.
+* **Not changed on iOS:** a ride can still be noticed late there.
+* **Engine 1.5.9** for Android and iOS.
+
 ## 0.3.0-beta.10
 
 * **New setting `preferGpsOverNetwork` (Android, on by default):** a Wi-Fi or cell position far from where GPS last saw the phone is no longer saved until something backs it. Such a position can be more than a kilometre wrong and still claim 20 m, which drew a jump and could move the parked spot. After a real move that the app did not see, the first point can be saved a little later. Turn it off with `BgEngine.setConfig({'preferGpsOverNetwork': false})`. iOS accepts and ignores it.
