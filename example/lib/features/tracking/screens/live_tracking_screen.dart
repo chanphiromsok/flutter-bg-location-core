@@ -629,15 +629,21 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen>
   );
 }
 
+/// The most distance a killed app can miss: 30 seconds at 120 km/h.
+const _maxLostMeters = 1000.0;
+
 /// The points of the latest trip, oldest first, out of stored points that come [newestFirst].
 ///
 /// Each point carries the odometer, which starts again at every Start: going back in time it only gets smaller, until the trip
-/// before.
+/// before. A small step back does not count: when the phone kills the app, up to 30 seconds of distance can be missing.
 @visibleForTesting
 List<LocationRecord> currentTrip(List<LocationRecord> newestFirst) {
   final trip = <LocationRecord>[];
   for (final record in newestFirst) {
-    if (trip.isNotEmpty && record.odometer > trip.last.odometer) break;
+    if (trip.isNotEmpty) {
+      final back = record.odometer - trip.last.odometer;
+      if (back > _maxLostMeters || back > record.odometer / 2) break;
+    }
     trip.add(record);
   }
   return trip.reversed.toList();

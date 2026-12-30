@@ -121,6 +121,27 @@ void main() {
     expect(currentTrip([]), isEmpty);
   });
 
+  // Seen on a OnePlus: the phone killed the app, and the engine's distance came back 31 m lower.
+  test('a small step back in the distance does not hide the ride', () {
+    final stored = [_record(4, 12914), _record(3, 12945), _record(2, 6000)];
+    expect(currentTrip([...stored, _record(1, 0)]), hasLength(4));
+  });
+
+  test('a new trip that begins with a few metres is told from the old one', () {
+    final trips = [_record(3, 80), _record(2, 12), _record(1, 900)];
+    expect(currentTrip(trips).map((r) => r.latitude), [2, 3]);
+  });
+
+  test('a new trip whose first points are gone is not joined to the old one', () {
+    expect(currentTrip([_record(2, 5000), _record(1, 8000)]), hasLength(1));
+  });
+
+  test('a new trip after a short one is still a new trip', () {
+    expect(currentTrip([_record(3, 0), _record(2, 40), _record(1, 0)]), [
+      isA<LocationRecord>().having((r) => r.latitude, 'latitude', 3),
+    ]);
+  });
+
   testWidgets('map clear button invokes onClear when provided', (tester) async {
     var cleared = 0;
     await tester.pumpWidget(
